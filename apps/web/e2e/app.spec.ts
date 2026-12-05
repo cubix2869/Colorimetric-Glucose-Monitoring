@@ -94,6 +94,32 @@ test.describe("scan flow (synthetic photo)", () => {
     await page.goto("/#/scan");
     await page.locator('input[type="file"]').setInputFiles(fixture("synthetic_offpath.jpg"));
     await page.getByRole("button", { name: "Read the strip" }).click();
-    await expect(page.getByText(/Can't read this colour|No reacted pad|Rejected/).first()).toBeVisible();
+    await expect(page.getByText(/Can't read this colour|could not find the coloured square|can't be read/).first()).toBeVisible();
   });
+
+  test("a photo taken before the strip is ready is refused in plain words", async ({ page }) => {
+    await page.goto("/#/scan");
+    await page.getByRole("button", { name: /Start 3:00 timer/ }).click();
+    await page.locator('input[type="file"]').setInputFiles(fixture("synthetic_strip.jpg"));
+    await page.getByRole("button", { name: "Read the strip" }).click();
+    await expect(page.getByText(/It is too early/)).toBeVisible();
+    await expect(page).toHaveURL(/#\/scan/);
+  });
+});
+
+test("settings buttons keep their own names and damaged saved data does not break the app", async ({ page }) => {
+  await page.goto("/#/settings");
+  for (const n of ["Normal", "Large", "mg/dL", "mmol/L", "Match my device", "Light", "Dark"]) {
+    await expect(page.getByRole("button", { name: n, exact: true })).toHaveCount(1);
+  }
+  await page.getByRole("button", { name: "Large", exact: true }).click();
+  await page.getByText("Text size", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Large", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.evaluate(() => { localStorage.setItem("bst.history.v1", '{"bad":1}'); localStorage.setItem("bst.settings.v1", "[]"); });
+  await page.goto("/#/history");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "My results" })).toBeVisible();
+  expect(errors).toEqual([]);
 });

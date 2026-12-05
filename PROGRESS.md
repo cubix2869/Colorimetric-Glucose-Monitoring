@@ -7,6 +7,13 @@
 3. The Castelblanco data is analysed (E12). To go further it needs replicate photos per level under
    varied lighting; see `docs/research/next_experiment_protocol.md`.
 
+## Bug sweep (2026-12-05 evening)
+
+A scripted browser walk of every screen (desktop and phone), a probe of every API endpoint with bad
+inputs, and a grid of extreme colours through all four models. 9 bugs fixed, listed under "Fixed" in
+`BUGS.md`. The worst: damaged saved data crashed the whole app, and a label mistake meant tapping
+"Text size" switched large text off. No model or data changes; accuracy numbers are unchanged.
+
 ## Sixth round (2026-12-05 afternoon)
 
 - **Repository moved** to `cubix2869/Colorimetric-Glucose-Monitoring` (public). All commits are authored

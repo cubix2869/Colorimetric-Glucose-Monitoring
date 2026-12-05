@@ -9,6 +9,7 @@ import { ErrorState, Loading } from "../ui/components";
 type CamState = "idle" | "requesting" | "active" | "denied" | "unavailable" | "error";
 const GUIDE = { x: 0.2, y: 0.3, w: 0.6, h: 0.4 };
 const REACTION_S = 180;
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
 const WINDOW: [number, number] = [160, 200]; // see sensor profile gox-dipstick-yellow-green-v1
 
 function cropRegion(src: CanvasImageSource, sw: number, sh: number, r: typeof GUIDE, maxW = 480) {
@@ -135,10 +136,12 @@ export default function Scan() {
     const { canvas, img } = cropRegion(src, w, h, region, 640);
     const p = locatePad(img.data, img.width, img.height);
     const q = frameQuality(img.data, img.width, img.height, p);
-    if (!p) { setMsg("No reacted pad found in the selected region. Adjust the region or retake the photo."); return; }
-    if (!q.acceptable) { setMsg("Rejected: " + q.messages.filter((m) => m.level === "block").map((m) => m.text).join("; ")); return; }
+    if (!p) { setMsg("We could not find the coloured square of the strip. Drag a box around it, or take the photo again."); return; }
+    if (!q.acceptable) { setMsg("The photo can't be read: " + q.messages.filter((m) => m.level === "block").map((m) => m.text).join("; ")); return; }
     if (elapsed !== null && (elapsed < WINDOW[0] || elapsed > WINDOW[1])) {
-      setMsg(`Rejected: photo taken at ${Math.round(elapsed)} s; the validated reaction window is ${WINDOW[0]}–${WINDOW[1]} s.`); return;
+      setMsg(elapsed < WINDOW[0]
+        ? `It is too early. Wait about ${fmt(WINDOW[0] - elapsed)} more, until the timer says "Take the photo now".`
+        : "The strip waited too long and the colour may have changed. Please use a new strip and start the timer again."); return;
     }
     const model = data.models[settings.modelId] ?? Object.values(data.models)[0];
     const pred = predict(model, data.calibration, p.lab, { level: settings.intervalLevel, calibrated: false });
@@ -154,13 +157,16 @@ export default function Scan() {
     setBusy(true); setMsg(""); setServerFailed(false);
     try {
       const r = await fetch(`${apiBaseOf(settings)}/api/analyze`, { method: "POST", body: fd });
+      if (r.status === 429) { setMsg("Too many photos in a short time. Please wait a minute and try again."); return; }
       if (!r.ok) throw new Error(`Server responded ${r.status}`);
       const j = await r.json();
       if (j.status !== "accepted" || !j.prediction) {
-        setMsg("Rejected: " + j.reasons.filter((x: { severity: string }) => x.severity === "error").map((x: { message: string }) => x.message).join("; "));
+        const errs = (j.reasons ?? []).filter((x: { severity: string }) => x.severity === "error").map((x: { message: string }) => x.message);
+        setMsg("The photo can't be read: " + (errs.join("; ") || "please take the photo again."));
         return;
       }
       const sp = j.prediction;
+      if (!sp.domain || !Array.isArray(sp.lab)) throw new Error(sp.reason ?? "no reading");
       const pred: Prediction = {
         status: sp.status, modelId: sp.model_id, modelVersion: sp.model_version, estimateMgdl: sp.estimate_mgdl,
         intervalMgdl: sp.interval_mgdl, level: sp.interval_level, lab: sp.lab, lch: sp.lch,
@@ -169,7 +175,7 @@ export default function Scan() {
       };
       finish(j.colour.rgb8_median, sp.lab, pred, source, "server-calibrated", { ...j.quality, calibration_loo_dE00: j.correction?.loo_delta_e_mean ?? "n/a" }, j.previews.pad);
     } catch (e) {
-      setMsg(`Calibrated analysis unavailable (${(e as Error).message}). Start the research API with \`make api\`, or analyse on this device without card calibration.`);
+      setMsg(`The research server could not read the colour card right now (${(e as Error).message}). You can still read the strip on this device.`);
       setServerFailed(true);
     } finally { setBusy(false); }
   }, [elapsed, settings, finish]);
@@ -222,7 +228,6 @@ export default function Scan() {
     );
   }
 
-  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const top = quality?.messages[0];
   return (
     <div className="page narrow fade-in">

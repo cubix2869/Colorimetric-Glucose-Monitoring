@@ -106,11 +106,14 @@ def conditional_coverage_warning(card: dict, est_mgdl: float, level: float) -> s
 
 def predict_from_lab(lab, model_id: str | None = None, level: float = 0.9, models_dir: Path = MODELS,
                      calibrated: bool = True) -> dict:
-    lab = np.asarray(lab, float).reshape(3)
+    lab = np.array(lab, float).reshape(3)  # copy: the caller's array is never changed
     if not np.all(np.isfinite(lab)):
         raise ValueError("L*a*b* must be finite numbers")
-    if not (0 <= lab[0] <= 100 and -128 <= lab[1] <= 128 and -128 <= lab[2] <= 128):
+    # Pure white converts to L* = 100.0000004 in floating point; allow rounding error, then clamp.
+    tol = 1e-3
+    if not (-tol <= lab[0] <= 100 + tol and -128 <= lab[1] <= 128 and -128 <= lab[2] <= 128):
         raise ValueError("L*a*b* outside the CIELAB range")
+    lab[0] = min(max(lab[0], 0.0), 100.0)
     reg = registry(models_dir)
     model_id = model_id or reg["default"]
     lm = _load(model_id, str(models_dir))

@@ -52,28 +52,65 @@ export const DEFAULT_SETTINGS: Settings = {
 const K_HIST = "bst.history.v1";
 const K_SET = "bst.settings.v1";
 
-function safeParse<T>(s: string | null, fallback: T): T {
-  if (!s) return fallback;
-  try { return JSON.parse(s) as T; } catch { return fallback; }
+function safeParse(s: string | null): unknown {
+  if (!s) return undefined;
+  try { return JSON.parse(s); } catch { return undefined; }
+}
+
+function read(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+/** Storage can be full or blocked (private browsing). Report failure instead of crashing the page. */
+function write(key: string, value: string): boolean {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isVec3 = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every(isNum);
+
+/** Keep only records with the fields the screens read; a hand-edited or old record must not break the app. */
+export function isMeasurement(v: unknown): v is Measurement {
+  if (!v || typeof v !== "object") return false;
+  const m = v as Partial<Measurement>;
+  const p = m.prediction as Partial<Prediction> | undefined;
+  return typeof m.id === "string" && isNum(m.createdAt) && !!p && typeof p === "object"
+    && isVec3(m.rgb) && isVec3(p.lab) && typeof p.status === "string" && typeof p.modelId === "string";
+}
+
+export function cleanSettings(raw: unknown): Settings {
+  const s: Settings = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
+  const r = raw as Record<string, unknown>;
+  if (r.unit === "mg/dL" || r.unit === "mmol/L") s.unit = r.unit;
+  if (r.theme === "system" || r.theme === "light" || r.theme === "dark") s.theme = r.theme;
+  if (typeof r.modelId === "string" && r.modelId) s.modelId = r.modelId;
+  if (isNum(r.intervalLevel) && r.intervalLevel > 0 && r.intervalLevel < 1) s.intervalLevel = r.intervalLevel;
+  if (typeof r.serverAnalysisConsent === "boolean") s.serverAnalysisConsent = r.serverAnalysisConsent;
+  if (typeof r.apiBase === "string") s.apiBase = r.apiBase;
+  if (r.textSize === "normal" || r.textSize === "large") s.textSize = r.textSize;
+  return s;
 }
 
 export const store = {
   history(): Measurement[] {
-    return safeParse<Measurement[]>(localStorage.getItem(K_HIST), []);
+    const h = safeParse(read(K_HIST));
+    return Array.isArray(h) ? h.filter(isMeasurement) : [];
   },
-  add(m: Measurement) {
+  /** Returns false when the browser refused to store the result. */
+  add(m: Measurement): boolean {
     const h = store.history();
     h.unshift(m);
-    localStorage.setItem(K_HIST, JSON.stringify(h.slice(0, 2000)));
+    return write(K_HIST, JSON.stringify(h.slice(0, 2000)));
   },
   remove(id: string) {
-    localStorage.setItem(K_HIST, JSON.stringify(store.history().filter((m) => m.id !== id)));
+    write(K_HIST, JSON.stringify(store.history().filter((m) => m.id !== id)));
   },
-  clear() { localStorage.removeItem(K_HIST); },
+  clear() { try { localStorage.removeItem(K_HIST); } catch { /* storage blocked */ } },
   settings(): Settings {
-    return { ...DEFAULT_SETTINGS, ...safeParse<Partial<Settings>>(localStorage.getItem(K_SET), {}) };
+    return cleanSettings(safeParse(read(K_SET)));
   },
-  saveSettings(s: Settings) { localStorage.setItem(K_SET, JSON.stringify(s)); },
+  saveSettings(s: Settings) { write(K_SET, JSON.stringify(s)); },
   exportJson(): string {
     return JSON.stringify({ exportedAt: new Date().toISOString(), notice: "Research data. Not blood glucose.", history: store.history() }, null, 2);
   },

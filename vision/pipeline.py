@@ -364,6 +364,19 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
             profile: CardProfile | None = None, method: str = "ccm_affine",
             reaction_seconds: float | None = None, reaction_window: tuple[float, float] | None = None
             ) -> AnalysisResult:
+    """Analyse a photo. Any rejection becomes a 'rejected' result, never an exception."""
+    try:
+        return _analyse(data, roi, profile, method, reaction_seconds, reaction_window)
+    except ImageRejected as e:
+        r = AnalysisResult("rejected", False)
+        r.add(e.code, str(e))
+        return r
+
+
+def _analyse(data: bytes, roi: tuple[float, float, float, float] | None,
+             profile: CardProfile | None, method: str,
+             reaction_seconds: float | None, reaction_window: tuple[float, float] | None
+             ) -> AnalysisResult:
     if profile is None:
         from vision.detection.card_profile import default_profile
 
@@ -381,6 +394,8 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
                  "metadata_retained": False}
     if min(rgb.shape[:2]) < 200:
         res.add("too_small", "Image is too small; move closer or use a higher resolution")
+        res.status = "rejected"
+        return res
 
     H, n_markers = detect_card(rgb)
     res.quality["markers_found"] = n_markers

@@ -12,21 +12,21 @@ export default function Settings() {
       <div className="grid g2">
         <section className="panel panel-pad stack">
           <h2>Display</h2>
-          <label className="field">Text size
-            <div className="seg" role="group" aria-label="Text size">
+          <div className="field"><span id="lbl-text">Text size</span>
+            <div className="seg" role="group" aria-labelledby="lbl-text">
               {([["normal", "Normal"], ["large", "Large"]] as const).map(([k, l]) => <button key={k} aria-pressed={(settings.textSize ?? "normal") === k} onClick={() => set("textSize", k)}>{l}</button>)}
             </div>
-          </label>
-          <label className="field">Glucose unit
-            <div className="seg" role="group" aria-label="Glucose unit">
+          </div>
+          <div className="field"><span id="lbl-unit">Glucose unit</span>
+            <div className="seg" role="group" aria-labelledby="lbl-unit">
               {(["mg/dL", "mmol/L"] as const).map((u) => <button key={u} aria-pressed={settings.unit === u} onClick={() => set("unit", u)}>{u}</button>)}
             </div>
-          </label>
-          <label className="field">Colours
-            <div className="seg" role="group" aria-label="Theme">
+          </div>
+          <div className="field"><span id="lbl-theme">Colours</span>
+            <div className="seg" role="group" aria-labelledby="lbl-theme">
               {([["system", "Match my device"], ["light", "Light"], ["dark", "Dark"]] as const).map(([t, l]) => <button key={t} aria-pressed={settings.theme === t} onClick={() => set("theme", t)}>{l}</button>)}
             </div>
-          </label>
+          </div>
         </section>
         <section className="panel panel-pad stack">
           <h2>Privacy</h2>

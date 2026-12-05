@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import math
 import os
 from typing import Literal
 
@@ -199,12 +200,14 @@ async def analyze(
     prof = PROFILES[sensor_profile]
     if prof.status != "calibrated":
         raise HTTPException(409, f"Sensor profile '{prof.id}' has no calibration model; it cannot be analysed")
+    if reaction_seconds is not None and not (math.isfinite(reaction_seconds) and 0 <= reaction_seconds <= 86400):
+        raise HTTPException(422, "reaction_seconds must be between 0 and 86400")
     data = await image.read(MAX_BYTES + 1)
     roi_t = None
     if roi:
         try:
             roi_t = tuple(float(v) for v in roi.split(","))
-            assert len(roi_t) == 4
+            assert len(roi_t) == 4 and all(math.isfinite(v) for v in roi_t)
         except Exception:
             raise HTTPException(422, "roi must be 'x,y,w,h' fractions") from None
     # CPU-bound: run off the event loop so one large photo cannot stall every other request.
@@ -292,6 +295,8 @@ def history_delete_all(confirm: bool = Query(False)):
 # ---------------------------------------------------------------- units & research
 @app.get("/api/units/convert")
 def units_convert(value: float, src: str, dst: str):
+    if not math.isfinite(value) or not 0 <= value <= 1e6:
+        raise HTTPException(422, "value must be a concentration between 0 and 1,000,000")
     try:
         return {"value": convert(value, src, dst), "unit": dst}
     except ValueError as e:
