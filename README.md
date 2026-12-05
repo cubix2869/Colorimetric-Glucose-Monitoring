@@ -1,7 +1,7 @@
 # Blood, Sweat & Tears 2.0
 
-A research platform built from the 2026 science-fair project *"Blood, Sweat & Tears: Non-Invasive
-Biofluid Glucose Monitoring Using CIELAB Colorimetric Analysis"* (Arham Hasan & Andrew Song).
+A research project -- *"Blood, Sweat & Tears: Non-Invasive
+Biofluid Glucose Monitoring Using CIELAB Colorimetric Analysis"* .
 
 > **Research prototype. Not a medical device.** It measures glucose in prepared test solutions on
 > glucose oxidase (GOx) strips. It does not measure blood, tear or sweat glucose, and it gives no
