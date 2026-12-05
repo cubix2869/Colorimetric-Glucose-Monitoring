@@ -50,6 +50,7 @@ export default function Scan() {
   const [now, setNow] = useState(Date.now());
   const [auto, setAuto] = useState(false);
   const [still, setStill] = useState<HTMLImageElement | null>(null);
+  const [serverFailed, setServerFailed] = useState(false);
   const [roi, setRoi] = useState(GUIDE);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string>("");
@@ -150,7 +151,7 @@ export default function Scan() {
     fd.append("consent", "true");
     if (elapsed !== null) fd.append("reaction_seconds", String(Math.round(elapsed)));
     fd.append("model_id", settings.modelId);
-    setBusy(true); setMsg("");
+    setBusy(true); setMsg(""); setServerFailed(false);
     try {
       const r = await fetch(`${settings.apiBase}/api/analyze`, { method: "POST", body: fd });
       if (!r.ok) throw new Error(`Server responded ${r.status}`);
@@ -168,7 +169,8 @@ export default function Scan() {
       };
       finish(j.colour.rgb8_median, sp.lab, pred, source, "server-calibrated", { ...j.quality, calibration_loo_dE00: j.correction?.loo_delta_e_mean ?? "n/a" }, j.previews.pad);
     } catch (e) {
-      setMsg(`Calibrated analysis unavailable (${(e as Error).message}). Start the research API with \`make api\`, or analyse on-device.`);
+      setMsg(`Calibrated analysis unavailable (${(e as Error).message}). Start the research API with \`make api\`, or analyse on this device without card calibration.`);
+      setServerFailed(true);
     } finally { setBusy(false); }
   }, [elapsed, settings, finish]);
 
@@ -274,6 +276,11 @@ export default function Scan() {
           )}
         </div>
         {msg && <div className="notice notice-bad" role="alert">{msg}</div>}
+        {serverFailed && !still && cam === "active" && (
+          <button className="btn btn-sm" onClick={() => { const v = videoRef.current; setServerFailed(false); if (v?.videoWidth) analyseOnDevice(v, v.videoWidth, v.videoHeight, GUIDE, "camera"); }}>
+            Analyse this frame on device (uncalibrated)
+          </button>
+        )}
         <div className="grid g3">
           <section className="panel panel-pad stack">
             <h3>Reaction timer</h3>

@@ -12,14 +12,14 @@ test("home shows the safety boundary", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText(/not blood glucose|Not a medical device/i).filter({ visible: true }).first()).toBeVisible();
-  await page.screenshot({ path: shot("home"), fullPage: true });
+  await page.screenshot({ path: shot("home"), fullPage: true, animations: "disabled" });
 });
 
 test("every primary screen renders without errors", async ({ page }) => {
   for (const r of ["scan", "history", "trends", "devices", "settings"]) {
     await page.goto(`/#/${r}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.screenshot({ path: shot(r), fullPage: true });
+    await page.screenshot({ path: shot(r), fullPage: true, animations: "disabled" });
   }
 });
 
@@ -31,7 +31,7 @@ test.describe("research lab", () => {
       await page.goto(`/#/lab/${t}`);
       await expect(page.getByRole("tab", { selected: true })).toBeVisible();
       await expect(page.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 10_000 });
-      await page.screenshot({ path: shot(`lab-${t}`), fullPage: true });
+      await page.screenshot({ path: shot(`lab-${t}`), fullPage: true, animations: "disabled" });
     }
   });
 
@@ -74,4 +74,26 @@ test("works offline after the first visit", async ({ page, context }) => {
   await expect(page.getByText(/not a medical device/i).filter({ visible: true }).first()).toBeVisible();
   if (haveData) await expect(page.getByText("Original baseline, reproduced")).toBeVisible(); // cached research data
   await context.setOffline(false);
+});
+
+test.describe("scan flow (synthetic photo)", () => {
+  test.skip(!haveData, "generated research data not present");
+  const fixture = (n: string) => new URL(`./fixtures/${n}`, import.meta.url).pathname;
+
+  test("upload, analyse on device, see an uncalibrated result that is not blood glucose", async ({ page }) => {
+    await page.goto("/#/scan");
+    await page.locator('input[type="file"]').setInputFiles(fixture("synthetic_strip.jpg"));
+    await page.getByRole("button", { name: "Analyse on device" }).click();
+    await expect(page).toHaveURL(/#\/results/);
+    await expect(page.getByText(/Uncalibrated estimate|Low confidence|Within calibrated range/).first()).toBeVisible();
+    await expect(page.getByText(/not (a )?blood glucose/i).filter({ visible: true }).first()).toBeVisible();
+    await page.screenshot({ path: shot("results"), fullPage: true, animations: "disabled" });
+  });
+
+  test("an off-path colour is not quantified", async ({ page }) => {
+    await page.goto("/#/scan");
+    await page.locator('input[type="file"]').setInputFiles(fixture("synthetic_offpath.jpg"));
+    await page.getByRole("button", { name: "Analyse on device" }).click();
+    await expect(page.getByText(/Cannot be quantified|No reacted pad|Rejected/).first()).toBeVisible();
+  });
 });
