@@ -110,8 +110,9 @@ export function Chart({
   };
   const xt = logX ? logTicks(xd) : ticksFor(xd, false);
   const yt = logY ? logTicks(yd) : ticksFor(yd, false);
-  const fx = xFormat ?? ((v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${+v.toFixed(2)}`));
-  const fy = yFormat ?? fx;
+  const num = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${+v.toFixed(2)}`);
+  const fx = xFormat ?? num;
+  const fy = yFormat ?? num; // a custom x format (e.g. clock time) must not leak onto the y axis
   return (
     <figure className="chart-figure">
     <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel ?? "y"} versus ${xLabel ?? "x"}`}>
