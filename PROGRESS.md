@@ -80,7 +80,7 @@
 
 ## Test status (all green)
 
-- pytest: 124 passed with the original files present (a clean checkout skips the data-dependent ones).
+- pytest: 123 passed with the original files present (a clean checkout skips the data-dependent ones).
 - vitest: 16 passed (some skip without generated data).
 - Playwright: 37 passed (desktop and mobile, including 24 axe accessibility checks).
 - ruff: clean.
