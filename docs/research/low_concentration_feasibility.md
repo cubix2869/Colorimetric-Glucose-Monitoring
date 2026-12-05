@@ -34,6 +34,11 @@ Computed from the 19 strips ≤ 300 mg/dL (`original_experimental`):
   grouped validation shows fails badly (MARD > 50 % for most models when trained ≥ 250 mg/dL and
   tested below).
 
+A published smartphone study of a commercial GOx/peroxidase urine dipstick (Pohanka & Zakova 2024,
+`read_summary`) reports an R-channel detection limit of 0.11 mmol/L (≈ 2 mg/dL) by a signal-to-noise
+rule. If similar sensitivity held for the original strips, they might read well below 62.5 mg/dL, though
+still not reliably at 1–3 mg/dL. Only blank and low-standard measurements can settle this.
+
 Conclusion: even with perfect colour calibration, the strips are designed for the urine/high range and
 the dataset cannot support physiological tear or sweat concentrations.
 
@@ -41,7 +46,7 @@ the dataset cannot support physiological tear or sweat concentrations.
 
 | Requirement | Why | Evidence that it is achievable |
 |---|---|---|
-| Chemistry with LOD ≤ 0.05 mM (0.9 mg/dL) | Cover the low end of sweat and tears | GOx/HRP + TMB colorimetric patch, LOD 0.01 mM, linear 0.01–0.15 mM (Vaquer 2021, sweat). Electrochemical lens sensor, LOD 0.02 mM (Kim 2024). |
+| Chemistry with LOD ≤ 0.05 mM (0.9 mg/dL) | Cover the low end of sweat and tears | GOx/HRP + TMB colorimetric patch, LOD 0.01 mM, linear 0.01–0.15 mM (Vaquer 2021, sweat). Electrochemical lens sensor, LOD 0.02 mM (Kim 2024). Silk-ink paper patch quantified 3.9–62.5 mg/dL in sweat/saliva with an open CC BY image dataset (Castelblanco 2025 preprint). |
 | Blank and low-level replicates (≥ 10 each) | Estimate LOD/LOQ properly | Standard analytical practice (e.g. CLSI EP17 approach) |
 | Sample-volume or sweat-rate correction | Concentration depends on secretion rate | Vaquer 2021 needed volume correction to reach R² 0.80 vs blood |
 | Matrix studies (proteins, salts, pH, lactate, ascorbate) | Tears and sweat are not water | Vaquer 2021 reports slope CV 4.2 % across pH 5–7 |
