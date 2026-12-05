@@ -5,5 +5,18 @@
   "display": "standalone",
   "background_color": "#0f1b2d",
   "theme_color": "#0f1b2d",
-  "description": "Colorimetric glucose research platform. Research use only; not a medical device."
+  "description": "Colorimetric glucose research platform. Research use only; not a medical device.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "scope": "/",
+  "categories": [
+    "education",
+    "science"
+  ]
 }

@@ -15,8 +15,8 @@ Order of work for the 2.0 build. Status: ✓ done, ◐ partial, ○ not started.
 11. ✓ Telemetry simulator, device adapters, lens digital twin.
 12. ✓ Research docs, literature database, regulatory/privacy notes.
 13. ✓ Notes files, README, CI.
-14. ○ Native mobile app (Expo). Decision: the responsive web app (installable PWA, camera via
-    getUserMedia) covers the brief's demo needs; a native build is only needed for iOS NFC. Deferred.
+14. ◐ Mobile app: the responsive web app is installable (manifest, icon) and works offline after the
+    first visit (service worker; `/api` never cached). A native Expo build is only needed for iOS NFC. Deferred.
 15. ○ Real-photo validation set (needs new physical strips — a human task).
 
 Decisions are logged with reasons in `RESEARCH_LOG.md`.

@@ -20,5 +20,8 @@
 - Biofluid error-source sensitivity analysis.
 - Static calibration card download in the web app.
 
+- Offline support for the installed web app (service worker), app icon.
+- Per-band interval coverage on model cards with warnings; data tables behind charts; next-experiment protocol.
+
 ### Fixed
 - See `BUGS.md` → "Fixed during the build".

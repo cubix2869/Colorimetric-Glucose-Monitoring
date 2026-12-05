@@ -72,12 +72,14 @@
   - A pending reconnect no longer fires after you press Disconnect.
 - **Every chart has a "Data table" toggle** for screen readers and number-checking.
 - **The mobile Devices screen** no longer squeezes its controls into a narrow column.
+- **Offline:** add the web app to a phone's home screen and it keeps working without a connection
+  after the first visit. Research data is cached; photos and history never go through the cache.
 
 ## Test status (all green)
 
 - pytest: 118 passed with the original files present (a clean checkout skips the data-dependent ones).
 - vitest: 16 passed (some skip without generated data).
-- Playwright: 36 passed (desktop and mobile, including 24 axe accessibility checks).
+- Playwright: 37 passed (desktop and mobile, including 24 axe accessibility checks).
 - ruff: clean.
 
 ## Broken / not done

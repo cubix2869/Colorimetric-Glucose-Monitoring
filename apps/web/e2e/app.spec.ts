@@ -59,3 +59,19 @@ test.describe("research lab", () => {
     await expect(page.getByText("Conversion strategy simulation")).toBeVisible();
   });
 });
+
+test("works offline after the first visit", async ({ page, context }) => {
+  test.skip(test.info().project.name !== "desktop", "run once");
+  await page.goto("/");
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload(); // now controlled by the service worker, assets cached
+  await page.goto("/#/lab/overview");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForTimeout(500);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText(/not a medical device/i).filter({ visible: true }).first()).toBeVisible();
+  if (haveData) await expect(page.getByText("Original baseline, reproduced")).toBeVisible(); // cached research data
+  await context.setOffline(false);
+});
