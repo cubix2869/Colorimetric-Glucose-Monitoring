@@ -5,6 +5,7 @@
 - Screen-reader data tables behind each chart (axe checks pass, but charts are summarised only by labels).
 
 ## Next experiment (needs Andrew / lab time)
+Full protocol: `docs/research/next_experiment_protocol.md`.
 1. New photos of the original strip type **with the printed card**, raw files kept: 0 (blank), 10, 25,
    50, 62.5, 125, 250, 500, 1000, 2000, 3500 mg/dL, ≥ 5 replicates each, two phones, three lighting
    conditions, strip and photo ids recorded. This gives real-photo validation, a limit of detection and
