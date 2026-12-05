@@ -40,7 +40,7 @@ export default function Devices() {
       <div className="page-head">
         <div><h1>Devices</h1><p>Wearable sensor adapters. Only simulated devices exist today; no hardware connection is claimed.</p></div>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "minmax(0, 300px) minmax(0, 1fr)", alignItems: "start" }}>
+      <div className="grid devices-grid">
         <section className="panel" aria-label="Device list">
           {[...hub.slots.values()].map((s) => (
             <button key={s.adapter.info.id} className="list-row" style={{ width: "100%", background: sel === s.adapter.info.id ? "var(--surface-2)" : "transparent", border: 0, textAlign: "left", cursor: "pointer" }} onClick={() => setSel(s.adapter.info.id)}>

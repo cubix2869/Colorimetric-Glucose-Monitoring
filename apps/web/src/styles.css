@@ -240,3 +240,11 @@ table.data td.num, table.data th.num { text-align: right; }
 @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition: none !important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.chart-figure { margin: 0; }
+.chart-data { margin-top: 4px; font-size: 12.5px; }
+.chart-data summary { cursor: pointer; color: var(--ink-3); width: fit-content; }
+.chart-data summary:hover { color: var(--ink); }
+.chart-data[open] summary { margin-bottom: 6px; }
+.devices-grid { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; }
+@media (max-width: 860px) { .devices-grid { grid-template-columns: minmax(0, 1fr); } }

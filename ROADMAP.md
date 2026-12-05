@@ -2,7 +2,6 @@
 
 ## Near term (software, no new lab work)
 - Optional native shell (Expo) for iOS camera control and Core NFC.
-- Screen-reader data tables behind each chart (axe checks pass, but charts are summarised only by labels).
 
 ## Next experiment (needs Andrew / lab time)
 Full protocol: `docs/research/next_experiment_protocol.md`.

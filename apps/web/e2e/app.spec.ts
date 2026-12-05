@@ -44,6 +44,14 @@ test.describe("research lab", () => {
     await expect(page.getByText("Cannot be quantified").first()).toBeVisible();
   });
 
+  test("charts expose a data table", async ({ page }) => {
+    await page.goto("/#/lab/models");
+    const d = page.locator("details.chart-data").first();
+    await d.locator("summary").click();
+    await expect(d.locator("tbody tr").first()).toBeVisible();
+    expect(await d.locator("tbody tr").count()).toBeGreaterThan(100);
+  });
+
   test("biofluid needs acknowledgement", async ({ page }) => {
     await page.goto("/#/lab/biofluid");
     await expect(page.getByText("Conversion strategy simulation")).toHaveCount(0);

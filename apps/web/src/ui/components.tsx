@@ -113,6 +113,7 @@ export function Chart({
   const fx = xFormat ?? ((v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${+v.toFixed(2)}`));
   const fy = yFormat ?? fx;
   return (
+    <figure className="chart-figure">
     <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel ?? "y"} versus ${xLabel ?? "x"}`}>
       <g className="grid">
         {yt.map((t) => <line key={"y" + t} x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} />)}
@@ -146,6 +147,33 @@ export function Chart({
         </g>
       ))}
     </svg>
+    <ChartData series={series} xLabel={xLabel} yLabel={yLabel} fx={fx} fy={fy} />
+    </figure>
+  );
+}
+
+/** Collapsible data table behind every chart: the same numbers for screen readers and for checking. */
+function ChartData({ series, xLabel, yLabel, fx, fy }: { series: Series[]; xLabel?: string; yLabel?: string; fx: (v: number) => string; fy: (v: number) => string }) {
+  const MAX = 400;
+  return (
+    <details className="chart-data">
+      <summary>Data table</summary>
+      <div className="table-wrap" tabIndex={0} style={{ maxHeight: 260 }}>
+        <table className="data">
+          <thead><tr><th>Series</th><th className="num">{xLabel ?? "x"}</th><th className="num">{yLabel ?? "y"}</th>{series.some((s) => s.band) && <th className="num">Band low–high</th>}</tr></thead>
+          <tbody>
+            {series.flatMap((s) => {
+              const rows = s.points.slice(0, MAX).map(([x, y], i) => (
+                <tr key={`${s.name}-${i}`}><td>{s.name}</td><td className="num">{fx(x)}</td><td className="num">{Number.isFinite(y) ? fy(y) : "—"}</td>
+                  {series.some((t) => t.band) && <td className="num">{s.band?.[i] ? `${fy(s.band[i][1])}–${fy(s.band[i][2])}` : ""}</td>}</tr>
+              ));
+              if (s.points.length > MAX) rows.push(<tr key={`${s.name}-more`}><td colSpan={4} className="muted">… {s.points.length - MAX} more points</td></tr>);
+              return rows;
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 

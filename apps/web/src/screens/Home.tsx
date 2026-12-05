@@ -40,9 +40,9 @@ export default function Home() {
         <section className="panel panel-pad stack" aria-labelledby="h-sens">
           <h3 id="h-sens">Sensors</h3>
           {[...hub.slots.values()].map((s) => (
-            <div key={s.adapter.info.id} className="spread small">
-              <span>{s.adapter.info.name}</span>
-              <span className="row">
+            <div key={s.adapter.info.id} className="spread small" style={{ flexWrap: "nowrap", gap: 8 }}>
+              <span style={{ minWidth: 0 }}>{s.adapter.info.name}</span>
+              <span className="row" style={{ flexWrap: "nowrap", flexShrink: 0, gap: 4 }}>
                 {s.adapter.info.simulated && <SimTag />}
                 <Tag kind={s.state === "connected" ? "ok" : s.state === "disconnected" ? "" : "warn"}>{s.state}</Tag>
               </span>
