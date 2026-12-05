@@ -59,11 +59,21 @@ Project notes: `PLAN.md`, `ROADMAP.md`, `PROGRESS.md`, `EXPERIMENTS.md`, `BUGS.m
 
 ## Data policy
 
-This repository is public. The original research files, anything derived from them (processed tables,
-trained models, generated web data) and any user data are gitignored and regenerated locally. Each
+This repository is public. The original research files, processed tables, trained model binaries and
+any user data are gitignored and regenerated locally. The web app's data in `apps/web/public/generated/`
+(the 132 strip colours, portable model exports and research summaries) is committed so the hosted
+site works; the owner chose to publish it on 2026-12-05. Each
 record carries a data category: `original_experimental`, `external`, `digitized`, `augmented` or
 `synthetic_simulation`.
 
 ## Licence
 
 MIT (code). The original research data is not included and is not covered by this licence.
+
+## Hosting on Vercel
+
+The web app is a static site. In Vercel: **Add New → Project → Import** `cubix2869/Colorimetric-Glucose-Monitoring`,
+set **Root Directory** to `apps/web`, and deploy (settings come from `apps/web/vercel.json`). The hosted
+site analyses photos on the device; the Python API (`make api`) is not deployed, so calibrated
+card scans and the server-side simulated lens are unavailable there.
+

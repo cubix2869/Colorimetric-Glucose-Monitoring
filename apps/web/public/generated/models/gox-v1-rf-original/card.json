@@ -1,0 +1,122 @@
+{
+  "model_id": "gox-v1-rf-original",
+  "version": "1.0.0",
+  "created": "2026-12-05T11:30:31Z",
+  "description": "Original notebook RandomForest(50, depth 5, rs 41), raw target",
+  "sensor_profile": "gox-dipstick-yellow-green-v1",
+  "kind": "rf-original",
+  "features": [
+    "L",
+    "a",
+    "b"
+  ],
+  "feature_version": "features-v1",
+  "preprocessing": "Median pad colour -> 8-bit sRGB -> CIELAB (D65, 2 deg). Inputs must be colour-corrected to the reference conditions of the original rig.",
+  "target": "glucose mg/dL in aqueous dextrose solution (sample concentration, NOT blood glucose)",
+  "training_data": {
+    "source": "original_experimental (Hasan & Song 2026)",
+    "n": 132,
+    "sha256_of_rgb_and_conc": "47614a33c94ef155d99f1174d8516af4d3e57c3d53675feeb0894c77739d81cf"
+  },
+  "validated_range_mgdl": [
+    62.5,
+    3500.0
+  ],
+  "conformal_quantiles": {
+    "0.8": 0.07981862414435037,
+    "0.9": 0.11171214453369993,
+    "0.95": 0.15934805186441547
+  },
+  "conformal_score": "|log10 y - log10 mu|",
+  "validation": {
+    "scheme": "grouped-by-concentration 5-fold x 3",
+    "r2": 0.9463479715584334,
+    "mae": 150.9739473393701,
+    "rmse": 238.88526307662332,
+    "median_ae": 69.28735367424797,
+    "bias": 2.1420398069447426,
+    "mard_pct": 12.39669640018254,
+    "within_15pct_pct": 71.21212121212123,
+    "bands": {
+      "0-250": {
+        "mae": 20.142593847688257,
+        "mard_pct": 17.597061709966358
+      },
+      "250-1000": {
+        "mae": 72.54303577963167,
+        "mard_pct": 12.584934482061335
+      },
+      "1000-2000": {
+        "mae": 186.94320750974825,
+        "mard_pct": 12.000040843770151
+      },
+      "2000-inf": {
+        "mae": 280.29900398689887,
+        "mard_pct": 10.296490014865961
+      }
+    },
+    "interval_coverage": {
+      "0.8": 0.8282828282828283,
+      "0.9": 0.9090909090909092,
+      "0.95": 0.9595959595959597
+    },
+    "interval_coverage_by_band": {
+      "0.8": {
+        "0-250": 0.8333333333333334,
+        "250-1000": 0.8133333333333334,
+        "1000-2000": 0.8271604938271605,
+        "2000-inf": 0.8461538461538461
+      },
+      "0.9": {
+        "0-250": 0.8958333333333334,
+        "250-1000": 0.9333333333333332,
+        "1000-2000": 0.839506172839506,
+        "2000-inf": 0.9316239316239318
+      },
+      "0.95": {
+        "0-250": 0.8958333333333334,
+        "250-1000": 0.96,
+        "1000-2000": 0.9382716049382717,
+        "2000-inf": 1.0
+      }
+    },
+    "interval_median_relative_width_pct": {
+      "0.8": 40.74637053795582,
+      "0.9": 55.547493890249406,
+      "0.95": 76.97636966684102
+    },
+    "range_holdout_mard_pct": {
+      "train_lt_2000_test_ge_2000": 29.315515591062756,
+      "train_ge_250_test_lt_250": 128.88924132944558
+    }
+  },
+  "domain": {
+    "nn_warn": 4.504845572953561,
+    "nn_reject": 11.704193799092888,
+    "hue_range": [
+      97.09827241084626,
+      163.16004719745334
+    ],
+    "L_range": [
+      28.70096883485848,
+      80.41903712098764
+    ]
+  },
+  "export": {
+    "joblib_bytes": 227683,
+    "portable_json_bytes": 96500,
+    "onnx": "model.onnx",
+    "bytes": 107485,
+    "session_inputs": [
+      "X"
+    ]
+  },
+  "inference_latency_ms_python": 1.92,
+  "limitations": [
+    "Trained on one strip brand/lot, one camera, one fixed lighting rig.",
+    "No preparation-batch information: replicate structure could not be fully controlled.",
+    "Not validated below 62.5 mg/dL: physiological tear/sweat glucose is out of range.",
+    "Aqueous dextrose only; no biofluid matrix effects."
+  ],
+  "train_seconds": 3.5
+}

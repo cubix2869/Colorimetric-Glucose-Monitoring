@@ -1,7 +1,8 @@
 # Notes for AI assistants working in this repo
 
 - The repository is **public**. Never commit `data/original/*`, `data/processed/*`, `models/*`,
-  `apps/web/public/generated/`, user data or secrets. Check `git diff --cached --name-only` before committing.
+  `data/external/raw/`, user data or secrets. `apps/web/public/generated/` IS committed (owner's choice,
+  2026-12-05, for the Vercel site): rerun `python -m scripts.build_web_data` and commit it after retraining. Check `git diff --cached --name-only` before committing.
 - Work on `feature/blood-sweat-tears-v2` (or a new feature branch). The owner allowed fast-forward pushes
   to `main` (2026-12-05); never force-push `main`.
 - Commit as the owner: `cubix <64325425+cubix2869@users.noreply.github.com>` (author and committer).

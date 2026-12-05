@@ -1,0 +1,115 @@
+[
+  {
+    "code": "stray_cells",
+    "severity": "info",
+    "message": "Non-empty cells outside the data columns: R3C9='=H3'",
+    "rows": [
+      3
+    ]
+  },
+  {
+    "code": "rgb_hex_consistency",
+    "severity": "info",
+    "message": "0 rows where stored HEX != HEX recomputed from stored RGB",
+    "rows": []
+  },
+  {
+    "code": "lab_recompute",
+    "severity": "warning",
+    "message": "Recomputed sRGB(D65)->CIELAB matches stored L*a*b* to dE00<=0.05 for 131/132 rows. Mismatching rows: row 77 stored=(55.538,-22.999,22.999) recomputed=(55.539,-23.001,21.957) dE00=0.54",
+    "rows": [
+      77
+    ]
+  },
+  {
+    "code": "repeated_concentrations",
+    "severity": "info",
+    "message": "19 nominal concentrations appear more than once (43 rows). Replicates are useful, but they must not be treated as independent preparation batches when estimating generalisation.",
+    "rows": [
+      8,
+      9,
+      10,
+      11,
+      19,
+      20,
+      21,
+      22,
+      30,
+      31,
+      33,
+      34,
+      37,
+      38,
+      39,
+      46,
+      47,
+      54,
+      55,
+      56,
+      58,
+      59,
+      64,
+      65,
+      66,
+      67,
+      88,
+      89,
+      90,
+      98,
+      99,
+      110,
+      111,
+      112,
+      113,
+      121,
+      122,
+      124,
+      125,
+      126,
+      131,
+      132,
+      133
+    ]
+  },
+  {
+    "code": "missing_values",
+    "severity": "info",
+    "message": "0 missing values",
+    "rows": []
+  },
+  {
+    "code": "swatch_association",
+    "severity": "info",
+    "message": "132 embedded images anchored in column D, one per data row (131 distinct media files). Max per-image pixel std = 0.00: every image is a single flat colour swatch generated from the averaged RGB, NOT a photograph of the strip. They can be reliably associated with rows via their cell anchors, but they contain no spatial, texture or lighting information and cannot be used to train or validate image-based detection.",
+    "rows": []
+  },
+  {
+    "code": "swatch_reused",
+    "severity": "warning",
+    "message": "The same swatch image is attached to several rows; at least one row shows a swatch that does not match its own RGB value: row 57 (833.33 mg/dL) -> image104.png; row 60 (875.0 mg/dL) -> image104.png",
+    "rows": [
+      57,
+      60
+    ]
+  },
+  {
+    "code": "swatch_rgb_mismatch",
+    "severity": "warning",
+    "message": "Swatch colour differs from the row's stored RGB",
+    "rows": [
+      60
+    ]
+  },
+  {
+    "code": "concentration_range",
+    "severity": "warning",
+    "message": "Concentrations span 62.5-3500.0 mg/dL; only 2 strips are below 100 mg/dL and none below 62.5 mg/dL. Physiological tear and sweat glucose is typically well below 62.5 mg/dL, so the dataset cannot support quantification in those matrices.",
+    "rows": []
+  },
+  {
+    "code": "lost_batch_structure",
+    "severity": "warning",
+    "message": "Rows are sorted by concentration and carry no strip number, preparation group, stock solution or photo timestamp. Grouped (batch-held-out) validation is therefore impossible; random splits may place strips from the same dilution series in train and test.",
+    "rows": []
+  }
+]

@@ -34,7 +34,7 @@ export default function Settings() {
               {[0.8, 0.9, 0.95].map((l) => <option key={l} value={l}>{l * 100}%</option>)}
             </select>
           </label>
-          <a className="btn btn-sm" href="/api/card.svg" download="bst-calibration-card.svg">Download printable calibration card (SVG)</a>
+          <a className="btn btn-sm" href="/bst-calibration-card.svg" download="bst-calibration-card.svg">Download printable calibration card (SVG)</a>
           <p className="small muted">Requires the research API. Printed colours are not certified references; measure the patches before research use.</p>
         </section>
         <section className="panel panel-pad stack">

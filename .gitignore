@@ -9,7 +9,8 @@ data/processed/*
 data/external/raw/
 models/*
 !models/README.md
-apps/web/public/generated/
+# apps/web/public/generated/ is committed since 2026-12-05: the owner chose to publish the web
+# app's data (strip colours, model exports) so the hosted Vercel site works.
 reports/generated/
 # Python
 __pycache__/
