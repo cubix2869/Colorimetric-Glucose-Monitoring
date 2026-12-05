@@ -1,0 +1,55 @@
+# Progress and morning handover (2026-12-05)
+
+**Open questions for Andrew:** none blocking. Two decisions are worth checking:
+1. I built a responsive, installable web app instead of a native Expo app (reasons in
+   `RESEARCH_LOG.md`). Say if you want a native build.
+2. Nothing is merged into `main`. Open a PR from `feature/blood-sweat-tears-v2` when you're happy.
+
+## Finished
+
+- **Reproduction and audit.** The notebook result reproduces exactly (R² 0.9854, MSE 14419.42). Found
+  copy errors in the workbook (row 60 swatch, row 77 b\*), confirmed the images are flat swatches rather
+  than photos, and found that LAB came from plain sRGB, not a camera matrix.
+  → `docs/research/original_methodology_audit.md`
+- **Honest accuracy.** Tested on concentrations the model never saw, error is MARD ≈ 12 % (≈ 21 %
+  below 250 mg/dL). 18 models land within 11–16 %, so the data limits accuracy, not the model.
+  → `EXPERIMENTS.md`, `MODEL_CARD.md`
+- **Colour engine, calibration card and scanner.** These include quality gates and refusal reasons,
+  validated on synthetic scenes.
+- **Model registry.** Three models, each with 80/90/95 % intervals (coverage checked at 0.90–0.91),
+  out-of-domain refusal, ONNX export and in-browser inference that matches Python.
+- **Feasibility.** Tear and sweat glucose are 30–150× below the strips' range, and the data has no
+  blanks. The original strips cannot measure biofluids.
+  → `docs/research/low_concentration_feasibility.md`
+- **Biofluid research engine (Stage B, research only).** Includes the historical equations, the
+  published models and a cohort simulation. → `docs/research/biofluid_research.md`
+- **FastAPI backend.** Consent-gated photo analysis, local history, research routes and a telemetry
+  WebSocket.
+- **Web app.** Scan, results, history, trends, devices with a simulated lens and 3D digital twin,
+  Research Lab (8 tabs) and settings. Works on desktop and mobile.
+- **Docs.** Contact-lens concept and FMEA, regulatory and privacy notes, dataset search, literature
+  database (15 entries with verification levels).
+- **CI.** Ruff, pytest, tsc, vitest, build and Playwright.
+
+## Test status (all green)
+
+- pytest: 89 passed with the original files present; 79 passed and 10 skipped on a clean checkout.
+- vitest: 8 passed (4 skip without generated data).
+- Playwright: 10 passed (desktop and mobile); 4 pass and 6 skip on a clean checkout.
+- ruff: clean.
+
+## Broken / not done
+
+See `BUGS.md`. The main gaps:
+- All scanner validation is synthetic, because no real photos exist.
+- The printed card's colours are unmeasured.
+- In the biofluid simulation, lag correction doesn't help, and the cause is not yet understood.
+- No external raw dataset could be found.
+
+## Where to start
+
+1. `make setup`, copy the three original files into `data/original/`, then `make train && make api` and
+   `make web`. Open http://127.0.0.1:5173 → Research Lab.
+2. Read `docs/research/original_methodology_audit.md` and `low_concentration_feasibility.md`.
+3. Next real experiment: photograph new strips with the printed card, including blanks and low
+   standards (`ROADMAP.md`).

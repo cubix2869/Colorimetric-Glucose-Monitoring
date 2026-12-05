@@ -211,8 +211,14 @@ export default function Scan() {
     }
   };
 
-  if (dataError) return <div className="page"><ErrorState error={dataError} /></div>;
-  if (!data) return <div className="page"><Loading /></div>;
+  if (dataError || !data) {
+    return (
+      <div className="page">
+        <div className="page-head"><div><h1>Scan a reacted strip</h1><p>The scanner needs the calibration models to quantify a strip.</p></div></div>
+        {dataError ? <ErrorState error={dataError} /> : <Loading what="calibration models" />}
+      </div>
+    );
+  }
 
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const top = quality?.messages[0];
