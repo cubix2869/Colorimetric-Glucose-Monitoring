@@ -8,6 +8,16 @@
    It has glucose patch images at 3.9–62.5 mg/dL, exactly the range below your strips. Zenodo is
    blocked from my environment (`docs/research/datasets.md`).
 
+## Sixth round (2026-12-05 afternoon)
+
+- **Repository moved** to `cubix2869/Colorimetric-Glucose-Monitoring` (public). All commits are authored
+  and committed by `cubix2869`; `main` and `feature/blood-sweat-tears-v2` point at the same history.
+- **External low-concentration data (E12).** Andrew downloaded the Castelblanco et al. glucose patch
+  data (CC BY 4.0). With the platform's CIELAB pipeline: ΔE00 18.7 from blank at 3.9 mg/dL, 7–14 ΔE00 per
+  doubling (2–4× the original strips), held-out levels recovered to ≈ 2 mg/dL, and the GOx model refuses
+  all 18 pads. Only 6 photos (one per level), so this is a feasibility signal, not a detection limit.
+  New "External data" tab in the Research Lab; `make external` reruns it (raw data stays gitignored).
+
 ## Finished
 
 - **Reproduction and audit.** The notebook result reproduces exactly (R² 0.9854, MSE 14419.42). Found

@@ -2,8 +2,10 @@
 
 - The repository is **public**. Never commit `data/original/*`, `data/processed/*`, `models/*`,
   `apps/web/public/generated/`, user data or secrets. Check `git diff --cached --name-only` before committing.
-- Work on `feature/blood-sweat-tears-v2` (or a new feature branch). Never push `main`, never force-push.
-- Do not add AI co-author or session trailers to commits.
+- Work on `feature/blood-sweat-tears-v2` (or a new feature branch). The owner allowed fast-forward pushes
+  to `main` (2026-12-05); never force-push `main`.
+- Commit as the owner: `cubix <64325425+cubix2869@users.noreply.github.com>` (author and committer).
+  Do not add AI co-author or session trailers to commits.
 - Never fabricate data or citations. Literature entries need a verification level; only read sources feed numbers.
 - Keep the data categories (`original_experimental`, `external`, `digitized`, `augmented`,
   `synthetic_simulation`) on every record and in the UI.
