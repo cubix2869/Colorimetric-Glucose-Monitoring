@@ -1,0 +1,23 @@
+{
+  "data_category": "synthetic_simulation",
+  "description": "Randomised rendered scenes (colour cast, exposure, rotation, tilt, scale, blur, noise, shading, JPEG). Not real photos.",
+  "seed": 20261205,
+  "n_scenes": 200,
+  "accepted_calibrated_pct": 100.0,
+  "dE00_accepted": {
+    "median": 0.3663673893185432,
+    "p90": 0.7258770294051041,
+    "p99": 1.282424953629443,
+    "max": 1.3100560597738269,
+    "pct_below_1": 98.0,
+    "pct_below_2": 100.0
+  },
+  "reasons_when_not_accepted": {},
+  "bad_scene_refusal_pct": {
+    "blur": 100.0,
+    "glare": 100.0,
+    "no_strip": 100.0,
+    "dark": 100.0
+  },
+  "seconds": 49.5
+}

@@ -165,3 +165,77 @@ def test_web_card_svg_in_sync():
 
     committed = Path(__file__).resolve().parents[1] / "apps/web/public/bst-calibration-card.svg"
     assert committed.read_text() == card_svg(), "regenerate apps/web/public/bst-calibration-card.svg"
+
+
+# ---------------------------------------------------------------- robustness (synthetic)
+def _straight():
+    img = render_scene(Scene(pad_rgb=PAD, rotation_deg=0, tilt=0))
+    H, W = img.shape[:2]
+    k = 0.75 * W / 90  # px per mm of the card in the straight scene
+    return img, H, W, k, W / 2 - 45 * k, H / 2 - 27.5 * k
+
+
+def _patch_box(p, k, x0, y0, frac_h=1.0):
+    return (slice(int(y0 + p.y_mm * k), int(y0 + (p.y_mm + p.h_mm * frac_h) * k)),
+            slice(int(x0 + p.x_mm * k), int(x0 + (p.x_mm + p.w_mm) * k)))
+
+
+def _analyse(img):
+    r = analyse(encode_jpeg(img))
+    return r, delta_e2000(r.colour["lab_median"], rgb8_to_lab(PAD)) if r.colour else None
+
+
+@pytest.mark.parametrize("kw", [
+    {"rotation_deg": 35}, {"rotation_deg": 180}, {"tilt": 0.25}, {"scale": 0.3},
+    {"noise_sigma": 6}, {"exposure": 0.45}, {"jpeg_quality": 40},
+])
+def test_geometry_and_capture_variations(kw):
+    r, _ = run(**kw)
+    assert r.status == "accepted" and r.calibrated
+    assert delta_e2000(r.colour["lab_median"], rgb8_to_lab(PAD)) < 1.5
+
+
+def test_corner_occluded_three_markers_and_robust_flat_field():
+    img, H, W, *_ = _straight()
+    img[int(H * 0.2):int(H * 0.42), int(W * 0.1):int(W * 0.24)] = (60, 55, 50)  # finger over a corner
+    r, de = _analyse(img)
+    assert r.status == "accepted" and r.quality["markers_found"] == 3
+    assert "card_partial" in codes(r)
+    assert "patch_clipped" not in codes(r)  # occluded paper must not corrupt the flat-field
+    assert de < 1.0
+
+
+def test_half_covered_patch_is_excluded():
+    img, _, _, k, x0, y0 = _straight()
+    p = next(p for p in PATCHES if p.name == "strip_green")
+    img[_patch_box(p, k, x0, y0, 0.5)] = (30, 30, 30)
+    r, de = _analyse(img)
+    assert "patch_obscured" in codes(r) and r.quality["obscured_patches"] == ["strip_green"]
+    assert de < 1.0
+
+
+def test_uniformly_covered_patch_is_caught_as_outlier():
+    img, _, _, k, x0, y0 = _straight()
+    p = next(p for p in PATCHES if p.name == "strip_green")
+    img[_patch_box(p, k, x0, y0)] = (200, 40, 160)  # a sticker of the wrong colour
+    r, de = _analyse(img)
+    assert "patch_outlier" in codes(r) and r.quality["outlier_patches"] == ["strip_green"]
+    assert de < 1.0
+
+
+def test_glare_washing_out_part_of_pad_is_rejected():
+    r, _ = run(glare=True, seed=1004)  # glare leaves only a coloured sliver of the pad
+    assert r.status == "rejected" and "glare" in codes(r)
+
+
+def test_blur_gate_is_physical_not_resolution_dependent():
+    # Same 1.5 px blur: harmless on a small card (0.19 mm) and must not be rejected.
+    r, _ = run(scale=0.45, blur_sigma=1.5, seed=3)
+    assert r.status == "accepted" and r.quality["edge_blur_mm"] < 0.8
+    r, _ = run(scale=0.75, blur_sigma=5, seed=3)
+    assert "blurry" in codes(r) and r.quality["edge_blur_mm"] > 0.8
+
+
+def test_card_too_far_warns():
+    r, _ = run(scale=0.3, seed=3)
+    assert r.quality["native_px_per_mm"] < 6 and "too_far" in codes(r)

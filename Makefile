@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: setup data train test api web web-test all
+.PHONY: setup data train test api web web-test bench all
 
 setup:            ## install Python and web dependencies
 	$(PY) -m pip install -e ".[dev,boost,export]"
@@ -17,6 +17,9 @@ train: data       ## model comparison, uncertainty, registry, exports
 
 test:
 	$(PY) -m pytest
+
+bench:            ## scanner robustness benchmark on synthetic scenes
+	$(PY) -m vision.benchmark.scanner
 
 api:
 	$(PY) -m uvicorn backend.api.main:app --reload --port 8000

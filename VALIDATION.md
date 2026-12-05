@@ -23,6 +23,8 @@ on the original 132-strip dataset unless stated.
 | sRGB/P3/LAB conversions | Round-trip and colorspacious cross-check | Pass (ΔE < 0.01) |
 | Correction methods vs lighting | Physically based simulation (6 illuminants, Nikon 5100 sensitivities) | Affine CCM best: mean strip ΔE00 0.7–1.5 vs 2.1–4.9 uncorrected (`synthetic_simulation`) |
 | Card detection and calibration | Synthetic rendered scenes with casts, tilt, blur, noise, shading, JPEG | Pad recovered to ΔE00 < 0.6 under colour casts; flat-field reduces shading error 1.52 → 0.57 |
+| Randomised robustness benchmark | 200 rendered scenes + 40 deliberately bad scenes (`vision/benchmark/scanner.py`) | 100 % of good scenes accepted, pad ΔE00 median 0.37 / max 1.31; all bad scenes refused (`synthetic_simulation`) |
+| Occlusion and damage | Finger over a corner, half-covered patch, wrong-colour sticker on a patch | Calibrated from remaining patches, pad ΔE00 < 1; flagged `card_partial` / `patch_obscured` / `patch_outlier` |
 | Quality gates | Synthetic failure cases (blur, glare, missing strip, under/over-exposure, unrelated object, reaction window, corrupt/truncated/GIF files) | Each produces its reason code (`tests/test_vision.py`) |
 
 ## Not validated (and why)

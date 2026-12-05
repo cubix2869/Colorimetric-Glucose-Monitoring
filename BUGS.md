@@ -23,4 +23,5 @@
 | Mobile home screen hid the "not a medical device" notice (it lived in the desktop rail) | Notice added to the Home page; e2e test checks it on mobile |
 | Segmented controls overflowed on narrow screens | Allow wrapping |
 | Lag-aware calibration looked useless in the biofluid simulation (B1) | Not a bug: ablation shows simulated day-to-day ratio drift swamps the lag error; lag correction cuts MARD 6.6 → 3.6 % without drift. Sensitivity table added (docs, web, test) |
+| Scanner failure modes found by the robustness benchmark (occluded corner, cast-dependent paper check, resolution-dependent blur gate, partial glare) | See EXPERIMENTS E9 |
 | Card download needed the local API | Static `apps/web/public/bst-calibration-card.svg`, kept in sync by a test |

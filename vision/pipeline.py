@@ -49,7 +49,11 @@ ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "TIFF"}
 PX_PER_MM = 12.0
 
 # Quality thresholds (tuned on synthetic renders; see tests/test_vision.py).
-BLUR_MIN = 25.0  # variance of Laplacian on the rectified card at 12 px/mm
+BLUR_MIN = 25.0  # variance of Laplacian (used only when no card is present)
+EDGE_BLUR_MAX_MM = 0.8  # 10-90 % width of the ArUco marker edges on the card; ~ Gaussian sigma 0.3 mm
+MIN_NATIVE_PX_PER_MM = 6.0  # below this the card is too far away / too small in the frame
+PATCH_SPREAD_MAX = 40.0  # 8-bit DN, p90-p10 within a printed (flat) patch
+PATCH_LOO_OUTLIER = 8.0  # dE00 leave-one-out error marking a patch as inconsistent
 PAD_MIN_PX = 18
 CLIP_MAX_FRAC = 0.01
 GLARE_MAX_FRAC = 0.03
@@ -152,6 +156,39 @@ _PAPER_POINTS_MM = [(x, y) for y in (17.0, 37.5) for x in np.linspace(16, 74, 8)
     [(x, y) for x in (6.0, 84.0) for y in (20.0, 27.5, 35.0)]
 
 
+def marker_edge_width_mm(card_rgb: np.ndarray) -> float:
+    """Median 10-90 % edge width (mm) across the left/right edges of the four ArUco markers in the
+    rectified card. A sharp print gives ~0.1-0.2 mm; Gaussian blur of sigma s mm gives ~2.56 s."""
+    grey = cv2.cvtColor(card_rgb, cv2.COLOR_RGB2GRAY).astype(float)
+    widths = []
+    for c in marker_corners_mm().values():
+        y0, y1 = float(c[:, 1].min()), float(c[:, 1].max())
+        for x_edge, sign in ((float(c[:, 0].min()), 1), (float(c[:, 0].max()), -1)):
+            for y_mm in np.linspace(y0 + 0.25 * (y1 - y0), y1 - 0.25 * (y1 - y0), 5):
+                y = int(round(y_mm * PX_PER_MM))
+                xa, xb = int(round((x_edge - 1.2) * PX_PER_MM)), int(round((x_edge + 1.2) * PX_PER_MM))
+                if xa < 0 or xb >= grey.shape[1] or y >= grey.shape[0]:
+                    continue
+                prof = grey[y, xa:xb] if sign > 0 else grey[y, xa:xb][::-1]
+                hi, lo = np.percentile(prof, 95), np.percentile(prof, 5)
+                if hi - lo < 40:  # marker not visible here (occluded)
+                    continue
+                n = (prof - lo) / (hi - lo)  # paper (1) -> black marker border (0)
+                i90, i10 = int(np.argmax(n < 0.9)), int(np.argmax(n < 0.1))
+                if i10 > i90:
+                    widths.append((i10 - i90) / PX_PER_MM)
+    return float(np.median(widths)) if len(widths) >= 4 else float("nan")
+
+
+def native_px_per_mm(H: np.ndarray) -> float:
+    """Image pixels per card millimetre (geometric mean over the card), from the homography."""
+    Hi = np.linalg.inv(H)
+    pts = np.float32([[0, 0], [CARD_W_MM, 0], [CARD_W_MM, CARD_H_MM], [0, CARD_H_MM]]) * PX_PER_MM
+    img = cv2.perspectiveTransform(pts[None], Hi)[0]
+    area = 0.5 * abs(np.dot(img[:, 0], np.roll(img[:, 1], 1)) - np.dot(img[:, 1], np.roll(img[:, 0], 1)))
+    return float(np.sqrt(area / (CARD_W_MM * CARD_H_MM)))
+
+
 def flat_field(card_rgb: np.ndarray) -> tuple[np.ndarray, float]:
     """Estimate a planar illumination gradient from blank paper and divide it out (linear light).
 
@@ -164,12 +201,35 @@ def flat_field(card_rgb: np.ndarray) -> tuple[np.ndarray, float]:
         x, y = int(x_mm * PX_PER_MM), int(y_mm * PX_PER_MM)
         patch = lin[max(0, y - r): y + r, max(0, x - r): x + r].reshape(-1, 3)
         if len(patch):
-            pts.append((x, y))
-            vals.append(np.median(patch, 0))
+            med = np.median(patch, 0)
+            spread = np.percentile(patch, 90, 0) - np.percentile(patch, 10, 0)
+            # Blank paper is flat; skip samples crossed by a finger, shadow edge or object.
+            if spread.max() <= 0.25 * max(med.mean(), 1e-6):
+                pts.append((x, y))
+                vals.append(med)
+    if len(pts) >= 6:
+        # Paper has one colour under one light: drop samples whose chromaticity differs from the
+        # majority (an object covering the sample), whatever the colour cast of the light.
+        v = np.array(vals)
+        chrom = v / np.clip(v.sum(1, keepdims=True), 1e-6, None)
+        ok = np.abs(chrom - np.median(chrom, 0)).max(1) <= 0.04
+        pts = [p for p, k in zip(pts, ok, strict=True) if k]
+        vals = [x for x, k in zip(vals, ok, strict=True) if k]
+    if len(pts) < 6:
+        return card_rgb.copy(), float("nan")
     pts = np.array(pts, float)
     vals = np.array(vals)
     A = np.column_stack([np.ones(len(pts)), pts])
-    coef, *_ = np.linalg.lstsq(A, vals.mean(1), rcond=None)
+    y_ = vals.mean(1)
+    keep = np.ones(len(y_), bool)
+    for _ in range(3):  # robust refit: drop samples far below/above the fitted plane
+        coef, *_ = np.linalg.lstsq(A[keep], y_[keep], rcond=None)
+        rel = np.abs(y_ - A @ coef) / np.clip(A @ coef, 1e-6, None)
+        new_keep = rel <= 0.12
+        if new_keep.sum() < 6 or (new_keep == keep).all():
+            break
+        keep = new_keep
+    A = A[keep]
     Hc, Wc = card_rgb.shape[:2]
     yy, xx = np.mgrid[0:Hc, 0:Wc]
     field_ = coef[0] + coef[1] * xx + coef[2] * yy
@@ -326,24 +386,48 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
         card = cv2.warpPerspective(rgb, H, (Wc, Hc), flags=cv2.INTER_AREA)
         res.rectified_preview = card
         card, illum_var = flat_field(card)
-        res.quality["illumination_variation"] = illum_var
-        if illum_var > 0.35:
+        if not np.isfinite(illum_var):
+            res.quality["illumination_variation"] = None
+            res.add("card_obscured", "Too little blank card is visible to check the lighting; uncover the card",
+                    "warning")
+        else:
+            res.quality["illumination_variation"] = illum_var
+        if np.isfinite(illum_var) and illum_var > 0.35:
             res.add("uneven_lighting", "Lighting is very uneven across the card; avoid shadows", "warning")
         grey = cv2.cvtColor(card, cv2.COLOR_RGB2GRAY)
         sharp = float(cv2.Laplacian(grey, cv2.CV_64F).var())
         res.quality["sharpness_laplacian_var"] = sharp
-        if sharp < BLUR_MIN:
+        # Physical blur estimate: how wide (in mm on the card) the sharp marker edges have become.
+        # Independent of how large the card is in the frame, unlike the Laplacian variance.
+        edge_mm = marker_edge_width_mm(res.rectified_preview)
+        res.quality["edge_blur_mm"] = edge_mm if np.isfinite(edge_mm) else None
+        if (np.isfinite(edge_mm) and edge_mm > EDGE_BLUR_MAX_MM) or (not np.isfinite(edge_mm) and sharp < BLUR_MIN):
             res.add("blurry", "Image out of focus; hold the camera steady and tap to focus")
-        names, meas, clipped = [], [], []
+        native = native_px_per_mm(H)
+        res.quality["native_px_per_mm"] = native
+        if native < MIN_NATIVE_PX_PER_MM:
+            res.add("too_far", "The card is small in the picture; move the camera closer", "warning")
+        if n_markers == 3:
+            res.add("card_partial", "3 of 4 calibration markers visible; geometry estimated from 3 markers",
+                    "warning")
+        names, meas, clipped, obscured = [], [], [], []
         for p in PATCHES:
             x, y, w, h = _rect_px(p.x_mm, p.y_mm, p.w_mm, p.h_mm)
             patch = card[y : y + h, x : x + w].reshape(-1, 3).astype(float)
             names.append(p.name)
             meas.append(np.median(patch, 0) / 255.0)
             clipped.append(bool(((patch >= 253).any(axis=1)).mean() > 0.05 or ((patch <= 2).all(axis=1)).mean() > 0.05))
+            # A printed patch is flat: a large spread inside it means a shadow edge, finger or object.
+            spread = np.percentile(patch, 90, axis=0) - np.percentile(patch, 10, axis=0)
+            obscured.append(bool(spread.max() > PATCH_SPREAD_MAX))
         meas = np.array(meas)
         clipped = np.array(clipped)
+        obscured = np.array(obscured) & ~clipped
         res.quality["clipped_patches"] = [n for n, c in zip(names, clipped, strict=False) if c]
+        res.quality["obscured_patches"] = [n for n, c in zip(names, obscured, strict=False) if c]
+        if obscured.any():
+            res.add("patch_obscured", "Some reference patches are partly covered or shadowed and were excluded",
+                    "warning")
         white_L = float(_lab_of(meas[names.index("white")])[0])
         res.quality["white_patch_L"] = white_L
         if clipped.sum() >= 3:
@@ -355,9 +439,23 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
             res.add("underexposed", "Insufficient lighting: the white reference patch is too dark")
         ref = profile.reference_srgb01(names)
         neutral = np.array([profile.patches[n]["neutral"] for n in names])
-        use = ~clipped
+        use = ~clipped & ~obscured
+        if use.sum() < 6:
+            res.add("too_few_patches", "Too few usable reference patches for calibration; uncover the card")
         try:
             corr = fit_correction(meas[use], ref[use], method, neutral_mask=neutral[use])
+            # Robustness: a uniformly covered patch passes the flatness test but disagrees with the
+            # others. Drop the single worst leave-one-out outlier (if extreme) and refit once.
+            loo = np.array(corr.loo_delta_e) if corr.loo_delta_e else np.array([])
+            if len(loo) == use.sum() and len(loo) > 6:
+                worst = int(np.argmax(loo))
+                if loo[worst] > PATCH_LOO_OUTLIER and loo[worst] > 4 * np.median(loo):
+                    idx = np.flatnonzero(use)[worst]
+                    use[idx] = False
+                    res.quality["outlier_patches"] = [names[idx]]
+                    res.add("patch_outlier", f"Reference patch '{names[idx]}' disagrees with the rest of the card "
+                            "(covered or damaged?) and was excluded", "warning")
+                    corr = fit_correction(meas[use], ref[use], method, neutral_mask=neutral[use])
             res.calibrated = True
             res.correction = corr.to_dict() | {"card_profile": profile.card_id, "card_measured": profile.measured}
             if not profile.measured:
@@ -384,6 +482,17 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
         raw_window = res.rectified_preview[y : y + h, x : x + w]
         if found is None and (raw_window >= 254).all(axis=2).mean() > 0.03:
             res.add("glare", "Excessive glare detected over the strip; tilt the phone or diffuse the light")
+            res.status = "rejected"
+            return res
+        # Glare that washes out part of the pad leaves a smaller, still-coloured region that the
+        # pad finder accepts, so also look for saturation in the target square itself.
+        tx, ty, tw, th = _rect_px(*PAD_TARGET, inset_frac=0.0)
+        target_raw = res.rectified_preview[ty : ty + th, tx : tx + tw]
+        sat = float((target_raw >= 250).all(axis=2).mean()) if target_raw.size else 0.0
+        res.quality["target_saturated_fraction"] = sat
+        pad_area_frac = (found[1][2] * found[1][3]) / max(tw * th, 1) if found is not None else None
+        if found is not None and sat > 0.1 and pad_area_frac < 0.6:
+            res.add("glare", "Glare is washing out part of the pad; tilt the phone or diffuse the light")
             res.status = "rejected"
             return res
         if found is None:

@@ -48,3 +48,22 @@ Each entry: question, setup, result, decision. Seeds are fixed; rerun with `make
 - Median MARD: population ratio 40 %, historical tear equation 28 %, individual 2-point 19 %, 2-point +
   lag 20 %. See `docs/research/biofluid_research.md`.
 - Decision: Stage B stays research-only.
+
+## E9. Scanner robustness benchmark (synthetic_simulation)
+- Setup: `python -m vision.benchmark.scanner` (or `make bench`); 200 randomised rendered scenes
+  (colour cast, exposure 0.55–1.25, rotation incl. upside-down, tilt, card 40–80 % of frame width,
+  blur, noise, shading, JPEG 60–95) plus 10 each of blurred, glare, no-strip and very dark scenes.
+  Random yellow→green pad colours, not taken from the original data.
+- First run exposed four failure modes: (1) a finger over a card corner corrupted the flat-field
+  and clipped the white patch; (2) colour casts made blank paper look "non-neutral" and triggered
+  false `card_obscured`; (3) the Laplacian blur gate rejected small cards with harmless 0.2 mm blur;
+  (4) glare washing out most of the pad left a coloured sliver that was measured (1 of 10 glare
+  scenes accepted).
+- Fixes: robust flat-field (flatness + chromaticity consensus + iterative plane refit); covered and
+  outlier patch exclusion (flatness test, then one leave-one-out outlier refit); physical blur gate
+  from the 10–90 % width of the ArUco marker edges in mm; glare check on the target square when the
+  detected pad is small; `too_far` warning below 6 px/mm.
+- Result after fixes: 100 % of good scenes accepted and calibrated; pad ΔE00 median 0.37, p90 0.73,
+  max 1.31; 100 % refusal of blurred, glare, no-strip and dark scenes.
+- Caveat: rendered scenes, not photos. Real phone processing (tone curves, local contrast,
+  denoising) is not modelled.
