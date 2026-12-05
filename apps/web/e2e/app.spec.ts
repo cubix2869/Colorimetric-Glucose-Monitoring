@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+const haveData = existsSync(new URL("../public/generated/registry.json", import.meta.url));
+const shot = (name: string) => `e2e/screenshots/${test.info().project.name}-${name}.png`;
+
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (e) => { throw e; });
+});
+
+test("home shows the safety boundary", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText(/not blood glucose|Not a medical device/i).filter({ visible: true }).first()).toBeVisible();
+  await page.screenshot({ path: shot("home"), fullPage: true });
+});
+
+test("every primary screen renders without errors", async ({ page }) => {
+  for (const r of ["scan", "history", "trends", "devices", "settings"]) {
+    await page.goto(`/#/${r}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.screenshot({ path: shot(r), fullPage: true });
+  }
+});
+
+test.describe("research lab", () => {
+  test.skip(!haveData, "generated research data not present");
+
+  test("tabs render", async ({ page }) => {
+    for (const t of ["overview", "models", "cielab", "dataset", "colour", "calibration", "biofluid", "literature"]) {
+      await page.goto(`/#/lab/${t}`);
+      await expect(page.getByRole("tab", { selected: true })).toBeVisible();
+      await expect(page.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 10_000 });
+      await page.screenshot({ path: shot(`lab-${t}`), fullPage: true });
+    }
+  });
+
+  test("colour lab quantifies a strip colour and refuses an off-path colour", async ({ page }) => {
+    await page.goto("/#/lab/colour");
+    const labInput = page.getByLabel("L*, a*, b*");
+    await labInput.fill("57.29, -19.99, 28.82");
+    await expect(page.getByText("Within calibrated range").first()).toBeVisible();
+    await labInput.fill("70, 40, 20");
+    await expect(page.getByText("Cannot be quantified").first()).toBeVisible();
+  });
+
+  test("biofluid needs acknowledgement", async ({ page }) => {
+    await page.goto("/#/lab/biofluid");
+    await expect(page.getByText("Conversion strategy simulation")).toHaveCount(0);
+    await page.getByLabel(/I understand this is research material/).click();
+    await expect(page.getByText("Conversion strategy simulation")).toBeVisible();
+  });
+});

@@ -1,0 +1,9 @@
+{
+  "name": "Blood, Sweat & Tears 2.0",
+  "short_name": "BST Lab",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1b2d",
+  "theme_color": "#0f1b2d",
+  "description": "Colorimetric glucose research platform. Research use only; not a medical device."
+}
