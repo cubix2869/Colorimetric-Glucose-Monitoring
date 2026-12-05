@@ -6,7 +6,7 @@
 |---|---|---|---|
 | B2 | web | three.js chunk (OrbitControls + three) is ~570 kB minified. | Lazy-loaded only on Devices and CIELAB 3D; acceptable for now. Could tree-shake further. |
 | B3 | scanner | All imaging validation is synthetic; real phone photos untested. | Needs a small real photo set with the printed card. |
-| B4 | card | Card patch reference values are design sRGB values, not measured. | Printed cards must be measured or replaced by a certified chart for absolute colour. |
+| B4 | card | Card patch reference values are design sRGB values unless a measured profile is loaded. | Tooling now exists (`python -m vision.detection.card_profile`, `BST_CARD_PROFILE`); still needs an actual instrument measurement of a printed card. |
 | B6 | data | Row 77 b\* and row 60 swatch errors in the original workbook. | Handled (recomputed LAB / swatch ignored); cannot be fixed at the source. |
 | B7 | literature | Park 2018 Sci Adv and two smartphone reviews could not be fetched (DOI errors). | Marked `cited_unreviewed`; no numbers taken from them. |
 | B8 | datasets | `xcolman/glucose-sensing` lead not accessible from the build environment. | Check manually. |

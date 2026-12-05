@@ -9,7 +9,8 @@ Full protocol: `docs/research/next_experiment_protocol.md`.
    50, 62.5, 125, 250, 500, 1000, 2000, 3500 mg/dL, ≥ 5 replicates each, two phones, three lighting
    conditions, strip and photo ids recorded. This gives real-photo validation, a limit of detection and
    batch-level grouping.
-2. Measure the printed card with a reference (or buy a ColorChecker) to fix B4.
+2. Measure the printed card with a spectrophotometer/colorimeter and load it with
+   `python -m vision.detection.card_profile` (fixes B4).
 
 ## Research track
 - Sensitive chemistry (HRP/TMB) for 0.01–0.5 mM in artificial sweat/tear buffer; new sensor profile.

@@ -32,7 +32,8 @@ from backend.telemetry.simulator import LensSimulator, PacketValidator, SimConfi
 from ml.biofluid_models import research
 from ml.biofluid_models.units import UNITS, convert, to_mgdl
 from vision.color_correction.colorspace import ColourInputError, parse_hex, rgb8_to_lab
-from vision.detection.card import CardProfile, card_svg
+from vision.detection.card import card_svg
+from vision.detection.card_profile import default_profile
 from vision.pipeline import MAX_BYTES, analyse
 
 app = FastAPI(title="Blood, Sweat & Tears 2.0 research API", version="2.0.0a1",
@@ -100,7 +101,7 @@ def card():
 
 @app.get("/api/card/profile")
 def card_profile():
-    return json.loads(CardProfile.design().to_json())
+    return json.loads(default_profile().to_json())
 
 
 # ---------------------------------------------------------------- prediction

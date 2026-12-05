@@ -364,7 +364,10 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
             profile: CardProfile | None = None, method: str = "ccm_affine",
             reaction_seconds: float | None = None, reaction_window: tuple[float, float] | None = None
             ) -> AnalysisResult:
-    profile = profile or CardProfile.design()
+    if profile is None:
+        from vision.detection.card_profile import default_profile
+
+        profile = default_profile()
     try:
         dec = decode_image(data)
     except ImageRejected as e:
