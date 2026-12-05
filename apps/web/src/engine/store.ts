@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   modelId: "gox-v1-gp-trend",
   intervalLevel: 0.9,
   serverAnalysisConsent: false,
-  apiBase: "",
+  apiBase: (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "",
 };
 
 const K_HIST = "bst.history.v1";

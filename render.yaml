@@ -1,0 +1,14 @@
+# Render blueprint: render.com -> New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: bst-research-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: BST_PUBLIC_MODE
+        value: "1"
+      - key: BST_CORS_ORIGINS
+        sync: false   # set to your Vercel URL, e.g. https://colorimetric-glucose-monitoring.vercel.app

@@ -45,6 +45,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 _store: Store | None = None
+# Hosted (public) deployments: no server-side history. Anyone could read or delete a shared store,
+# and measurements are personal data. History then lives only in the browser (the app's default).
+PUBLIC_MODE = os.environ.get("BST_PUBLIC_MODE", "0") == "1"
+
+
+def _no_public_history() -> None:
+    if PUBLIC_MODE:
+        raise HTTPException(403, "Server-side history is disabled on the public deployment; "
+                                 "history is kept in your browser")
 
 
 def store() -> Store:
@@ -191,7 +200,7 @@ async def analyze(
                                                             calibrated=res.calibrated)
         except predictor.ModelUnavailable as e:
             body["prediction"] = {"status": "model_unavailable", "reason": str(e)}
-    if save and body["prediction"]:
+    if save and body["prediction"] and not PUBLIC_MODE:
         p = body["prediction"]
         store().add({"sensor_profile": prof.id, "model_id": p.get("model_id"), "model_version": p.get("model_version"),
                      "status": p.get("status"), "estimate_mgdl": p.get("estimate_mgdl"),
@@ -226,11 +235,13 @@ class HistoryIn(BaseModel):
 
 @app.get("/api/history")
 def history(limit: int = Query(200, ge=1, le=5000)):
+    _no_public_history()
     return store().list(limit)
 
 
 @app.post("/api/history")
 def history_add(rec: HistoryIn):
+    _no_public_history()
     if rec.sensor_profile not in PROFILES:
         raise HTTPException(422, "unknown sensor profile")
     return store().add(rec.model_dump())
@@ -238,6 +249,7 @@ def history_add(rec: HistoryIn):
 
 @app.delete("/api/history/{rid}")
 def history_delete(rid: str):
+    _no_public_history()
     if not store().delete(rid):
         raise HTTPException(404, "not found")
     return {"deleted": rid}
@@ -245,6 +257,7 @@ def history_delete(rid: str):
 
 @app.delete("/api/history")
 def history_delete_all(confirm: bool = Query(False)):
+    _no_public_history()
     if not confirm:
         raise HTTPException(400, "pass confirm=true to delete all local history")
     return {"deleted": store().delete_all()}

@@ -18,8 +18,11 @@ export class TelemetryHub {
   constructor() {
     this.register(new SimulatedAdapter({ ...DEFAULT_LENS }));
     this.register(new SimulatedAdapter({ ...DEFAULT_LENS, deviceId: "patch-sim-001", sensorType: "sweat_patch_glucose", partitionRatio: 1 / 100, lagMin: 15, sensorNoiseNa: 0.35, seed: 7 }));
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    this.register(new WebSocketAdapter(`${proto}://${location.host}/ws/telemetry?device_id=lens-sim-server&speed=60`, "lens-sim-server"));
+    // Hosted builds set VITE_API_BASE (e.g. the Render URL); locally the dev proxy serves /ws on this host.
+    const api = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "");
+    const base = api ? new URL(api) : new URL(location.href);
+    const proto = base.protocol === "https:" ? "wss" : "ws";
+    this.register(new WebSocketAdapter(`${proto}://${base.host}/ws/telemetry?device_id=lens-sim-server&speed=60`, "lens-sim-server"));
   }
 
   register(adapter: DeviceAdapter) {

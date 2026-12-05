@@ -74,6 +74,14 @@ MIT (code). The original research data is not included and is not covered by thi
 
 The web app is a static site. In Vercel: **Add New → Project → Import** `cubix2869/Colorimetric-Glucose-Monitoring`,
 set **Root Directory** to `apps/web`, and deploy (settings come from `apps/web/vercel.json`). The hosted
-site analyses photos on the device; the Python API (`make api`) is not deployed, so calibrated
-card scans and the server-side simulated lens are unavailable there.
+site analyses photos on the device by default.
+
+## Hosting the Python API on Render
+
+`render.yaml` and `Dockerfile` deploy the research API from the committed portable model exports
+(no private files). In Render: **New → Blueprint →** this repo, set `BST_CORS_ORIGINS` to the Vercel
+URL, and deploy. Then in Vercel add the environment variable `VITE_API_BASE` = the Render URL and
+redeploy. The public API runs with `BST_PUBLIC_MODE=1`: server-side history is disabled (history stays
+in the browser), and photos are only sent after the user ticks the consent box in Settings. The
+free plan sleeps when idle, so the first request after a pause takes up to a minute.
 

@@ -17,6 +17,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 
+from backend.inference import portable
 from backend.inference.sensor_profiles import PROFILES, SensorProfile
 from vision.color_correction.colorspace import lab_to_lch
 
@@ -57,6 +58,9 @@ def _load(model_id: str, models_dir: str) -> LoadedModel:
     if model_id not in reg_ids:
         raise UnknownModel(f"Model {model_id} is not in the registry")
     d = Path(models_dir) / model_id
+    if not (d / "model.joblib").exists() and portable.available():
+        card, model = portable.load(model_id)  # hosted API: committed JSON exports, no pickles
+        return LoadedModel(model_id, card, model)
     if not (d / "model.joblib").exists():
         raise ModelUnavailable(f"Model {model_id} not found in {models_dir}; run `make train`")
     card = json.loads((d / "card.json").read_text())
@@ -66,6 +70,8 @@ def _load(model_id: str, models_dir: str) -> LoadedModel:
 @lru_cache(maxsize=2)
 def _domain(models_dir: str):
     p = Path(models_dir) / "domain.pkl"
+    if not p.exists() and portable.available():
+        return portable.domain()
     if not p.exists():
         raise ModelUnavailable("Applicability-domain model missing; run `make train`")
     with open(p, "rb") as f:
@@ -74,6 +80,8 @@ def _domain(models_dir: str):
 
 def registry(models_dir: Path = MODELS) -> dict:
     p = models_dir / "registry.json"
+    if not p.exists() and portable.available():
+        return portable.registry()
     if not p.exists():
         raise ModelUnavailable("No model registry; run `make train`")
     return json.loads(p.read_text())

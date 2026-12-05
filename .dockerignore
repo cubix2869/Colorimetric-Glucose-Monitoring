@@ -1,0 +1,10 @@
+.git
+data
+models
+node_modules
+apps/web/node_modules
+apps/web/dist
+**/__pycache__
+.venv
+*.sqlite3
+.env*

@@ -121,3 +121,15 @@ def test_history_payload_bounds(client):
     r = client.post("/api/history", json={"sensor_profile": "gox-dipstick-yellow-green-v1", "status": "quantified",
                                           "lab": [1, 2, 3, 4]})
     assert r.status_code == 422
+
+
+def test_public_mode_disables_server_history(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from backend.api import main
+
+    monkeypatch.setattr(main, "PUBLIC_MODE", True)
+    c = TestClient(main.app)
+    assert c.get("/api/history").status_code == 403
+    assert c.delete("/api/history?confirm=true").status_code == 403
+    assert c.get("/api/health").status_code == 200
