@@ -30,11 +30,11 @@ Goal: openly licensed raw data that could test or extend the models. Result: **o
 | Paired tear–blood glucose raw data | None found. Chao 2022, Aihara 2021 and Kim 2024 publish summary statistics or figures only. |
 | Paired sweat–blood raw data | None found; Nyein 2019 data are in the article/supplement as figures and tables. |
 | Zenodo records 3754651, 3966190 | Contain PDFs only, no data. |
-| **Castelblanco et al. (Zenodo 10.5281/zenodo.18660325, CC BY 4.0)** | **Promising lead (found 2026-12-05).** Raw smartphone images and pixel colour distributions of a silk-ink paper patch for glucose 3.9–62.5 mg/dL, plus saliva/sweat pilot images. Different chemistry from the original strips, so it would be a new sensor profile. Zenodo is blocked from the build environment; download manually into `data/external/raw/castelblanco2026/` and ingest with the CLI below. |
+| **Castelblanco et al. (Zenodo 10.5281/zenodo.18660325, CC BY 4.0)** | **Inspected and analysed 2026-12-05 (EXPERIMENTS E12).** Glucose reference: 6 levels 0–62.5 mg/dL, one photo per level, 3 pads each (18 pads), different chemistry. Downloaded by hand (Zenodo is blocked from the build environment) into `data/external/raw/castelblanco2026/` (gitignored); `make external` runs the analysis. Too few photos to build a sensor profile. |
 | Pohanka & Zakova 2024; Flaucher et al. 2022 (urine dipsticks + phone) | Data only in the articles; no raw images. |
 | GitHub `xcolman/glucose-sensing` | Unverified lead; repository could not be accessed from this environment. Check manually before relying on it. |
 
-Apart from the Castelblanco lead (different chemistry, not yet inspected), this gap is the main limit on the project: every external comparison in the platform uses published
+Apart from the Castelblanco data (different chemistry, 6 photos), this gap is the main limit on the project: every external comparison in the platform uses published
 summary statistics, and the biofluid cohort is a simulation.
 
 ## Adding a dataset

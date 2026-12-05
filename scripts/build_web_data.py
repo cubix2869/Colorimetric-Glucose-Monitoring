@@ -58,6 +58,9 @@ def main() -> None:
     for name in ("model_comparison.json", "baseline_reproduction.json", "audit_original.json"):
         if (PROCESSED / name).exists():
             shutil.copy(PROCESSED / name, OUT / name)
+    ext = PROCESSED / "datasets" / "castelblanco2026-glucose" / "summary.json"
+    if ext.exists():  # external CC BY data, derived summary only (still gitignored with generated/)
+        shutil.copy(ext, OUT / "external_castelblanco.json")
     sim = REPO / "data" / "synthetic" / "lighting_simulation.json"
     if sim.exists():
         shutil.copy(sim, OUT / "lighting_simulation.json")

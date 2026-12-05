@@ -249,10 +249,10 @@
    "sensor_chemistry": "Not specified on the pages read (glucose ink in silk fibroin)",
    "concentration_range": "Glucose 0.039-0.625 mg/mL (3.9-62.5 mg/dL)",
    "limit_of_detection": "Not stated on the pages read",
-   "reported_errors": "Glucose MAE 0.019 mg/mL (deep learning)",
+   "reported_errors": "Glucose MAE 0.019 mg/mL (deep learning); recomputed from the published prediction tables: 1.9 mg/dL (U-Net+MLP, no noise), 5.0 mg/dL (baseline)",
    "data_availability": "Zenodo 10.5281/zenodo.18660325, CC BY 4.0: raw sensor images and pixel colour distributions (pH, temperature, sodium, glucose), pilot saliva/sweat images, model outputs (~272 MB)",
-   "limitations": "Preprint; chemistry differs from the original GOx dipsticks; Zenodo not reachable from the build environment, so files not yet inspected",
-   "relevance": "Only openly licensed raw colorimetric glucose image dataset found; covers exactly the range below the original strips (3.9-62.5 mg/dL). Candidate for a separate sensor profile via the ingestion CLI.",
+   "limitations": "Preprint; chemistry differs from the original GOx dipsticks; glucose reference set has one photo per level (6 photos, 18 pads), so lighting is confounded with concentration (see EXPERIMENTS E12)",
+   "relevance": "Only openly licensed raw colorimetric glucose image dataset found; covers 3.9-62.5 mg/dL, below the original strips. Inspected and analysed in EXPERIMENTS E12 as category external.",
    "verification": "read_summary"
   },
   {

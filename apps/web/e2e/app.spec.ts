@@ -27,7 +27,7 @@ test.describe("research lab", () => {
   test.skip(!haveData, "generated research data not present");
 
   test("tabs render", async ({ page }) => {
-    for (const t of ["overview", "models", "cielab", "dataset", "colour", "calibration", "biofluid", "literature"]) {
+    for (const t of ["overview", "models", "cielab", "dataset", "colour", "calibration", "biofluid", "external", "literature"]) {
       await page.goto(`/#/lab/${t}`);
       await expect(page.getByRole("tab", { selected: true })).toBeVisible();
       await expect(page.locator("[aria-busy=true]")).toHaveCount(0, { timeout: 10_000 });

@@ -12,7 +12,7 @@ const LabScatter3D = lazy(() => import("../ui/LabScatter3D"));
 
 const TABS = [
   ["overview", "Overview"], ["models", "Models"], ["cielab", "CIELAB 3D"], ["dataset", "Dataset"],
-  ["colour", "Colour lab"], ["calibration", "Calibration"], ["biofluid", "Biofluid"], ["literature", "Literature"],
+  ["colour", "Colour lab"], ["calibration", "Calibration"], ["biofluid", "Biofluid"], ["external", "External data"], ["literature", "Literature"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -29,7 +29,7 @@ export default function ResearchLab() {
       <div className="page-head">
         <div>
           <h1>Research Lab</h1>
-          <p>Every number here is computed from the original 132-strip dataset, a labelled simulation, or a cited publication. Category tags tell you which.</p>
+          <p>Every number here is computed from the original 132-strip dataset, an openly licensed external dataset, a labelled simulation, or a cited publication. Category tags tell you which.</p>
         </div>
       </div>
       <div className="seg" role="tablist" aria-label="Research sections" style={{ flexWrap: "wrap", marginBottom: 16 }}>
@@ -46,6 +46,7 @@ export default function ResearchLab() {
           {tab === "colour" && <ColourLab d={data} />}
           {tab === "calibration" && <Calibration d={data} />}
           {tab === "biofluid" && <Biofluid d={data} />}
+          {tab === "external" && <External d={data} />}
           {tab === "literature" && <Literature />}
         </>
       )}
@@ -399,6 +400,63 @@ function Calibration({ d }: { d: ResearchData }) {
           <a className="btn btn-primary btn-sm" href="/bst-calibration-card.svg" download="bst-calibration-card.svg">Download card (SVG)</a>
           <span className="tiny muted">Print at 100 % scale (90 × 55 mm).</span>
         </div>
+      </section>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ External data
+function External({ d }: { d: ResearchData }) {
+  const e = d.external;
+  if (!e) return (
+    <section className="panel panel-pad stack">
+      <h2>External low-concentration data</h2>
+      <p className="small muted">Not generated. Download the Castelblanco et al. glucose data (Zenodo 18660325, CC BY 4.0) into data/external/raw/castelblanco2026/, then run make external and the web data build.</p>
+    </section>
+  );
+  const lv = e.levels;
+  const de: Series = { name: "ΔE00 from blank (mean of 3 pads)", color: "#d1495b", points: lv.map((l) => [l.glucose_mgdl, l.de_blank]), band: lv.map((l) => [l.glucose_mgdl, l.de_blank - (l.de_blank_sd || 0), l.de_blank + (l.de_blank_sd || 0)]) };
+  const spread: Series = { name: "Within-pad pixel spread (ΔE00)", color: "#6c757d", dash: "6 4", points: lv.map((l) => [l.glucose_mgdl, l.pixel_spread_de]) };
+  const features: [string, string][] = [["de_blank", "ΔE00 from blank"], ["L", "L*"], ["G", "Green channel"], ["a", "a*"]];
+  const zs = e.zero_shot_gox_model;
+  const lod = e.lod.find((x) => x.feature === "de_blank");
+  return (
+    <div className="stack">
+      <section className="panel panel-pad stack">
+        <div className="row"><h2>A more sensitive chemistry, 0–62.5 mg/dL</h2><CategoryTag cat="external" /></div>
+        <p className="small">{e.source}. A silk-ink paper patch, not the original GOx dipsticks. {e.note}</p>
+        <div className="grid g3">
+          <Metric label="ΔE00 from blank at 3.9 mg/dL" value={f1(lv[1]?.de_blank)} />
+          <Metric label="Held-out level error, 3.9–31 mg/dL" value={f1(e.loco.de_blank?.mae_interior_mgdl)} unit="mg/dL" />
+          <Metric label="Our GOx model on this patch (must refuse)" value={zs.available ? (zs.refused_all ? `${zs.n}/${zs.n} refused` : "accepted: bug") : "—"} />
+        </div>
+      </section>
+      <section className="panel panel-pad stack">
+        <h2>Colour per concentration</h2>
+        <div className="table-wrap" tabIndex={0}>
+          <table className="data">
+            <thead><tr><th>Glucose (mg/dL)</th><th>Pad colour</th><th>L*</th><th>a*</th><th>b*</th><th>ΔE00 from blank</th><th>ΔE00 from previous level</th></tr></thead>
+            <tbody>{lv.map((l) => (
+              <tr key={l.glucose_mgdl}><td>{l.glucose_mgdl}</td><td><Swatch rgb={[l.R, l.G, l.B]} /></td><td>{f1(l.L)}</td><td>{f1(l.a)}</td><td>{f1(l.b)}</td><td>{f1(l.de_blank)}</td><td>{f1(l.de_step_from_previous)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <Chart series={[de, spread]} xLabel="Glucose (mg/dL)" yLabel="ΔE00" height={280} />
+        <Legend items={[de, spread].map((s) => ({ name: s.name, color: s.color }))} />
+        <p className="small">Each doubling adds 7–14 ΔE00 here, against about 3.6 for the original strips near 62.5 mg/dL. Rough detection limit from 3 blank pads: {f1(lod?.lod_mgdl)} mg/dL. That figure is optimistic, because all three blank pads come from one photo.</p>
+      </section>
+      <section className="panel panel-pad stack">
+        <h2>Leave one concentration out</h2>
+        <p className="small muted">Fit feature = α + β·log10(c + 1) on five levels, predict the sixth. 0 and 62.5 mg/dL are extrapolations.</p>
+        <div className="table-wrap" tabIndex={0}>
+          <table className="data">
+            <thead><tr><th>Feature</th><th>Spearman</th>{lv.map((l) => <th key={l.glucose_mgdl}>{l.glucose_mgdl}</th>)}<th>MAE 3.9–31</th></tr></thead>
+            <tbody>{features.filter(([f]) => e.loco[f]).map(([f, name]) => (
+              <tr key={f}><td>{name}</td><td>{f3(e.spearman[f])}</td>{e.loco[f].by_level.map((r) => <td key={r.glucose_mgdl}>{f1(r.pred_mean)}</td>)}<td>{f1(e.loco[f].mae_interior_mgdl)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+        {e.authors_results.length > 0 && <p className="small">The authors' own models, recomputed from their published predictions: {e.authors_results.map((r) => `${r.run.replace(/^2025_results_/, "")} ${r.mae_mgdl} mg/dL`).join(", ")} MAE. Their test rows appear to come from the same six photos as training.</p>}
       </section>
     </div>
   );

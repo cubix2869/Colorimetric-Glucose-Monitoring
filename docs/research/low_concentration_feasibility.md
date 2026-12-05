@@ -42,6 +42,15 @@ still not reliably at 1–3 mg/dL. Only blank and low-standard measurements can 
 Conclusion: even with perfect colour calibration, the strips are designed for the urine/high range and
 the dataset cannot support physiological tear or sweat concentrations.
 
+## 2b. External check: a more sensitive chemistry (EXPERIMENTS E12)
+
+The open Castelblanco et al. glucose patch data (CC BY 4.0, a different silk-ink chemistry) covers
+0–62.5 mg/dL. Measured with this platform's CIELAB pipeline: ΔE00 from blank is already 18.7 at
+3.9 mg/dL, every doubling adds 7–14 ΔE00 (about 2–4× the original strips' slope), and a held-out
+level is recovered to about 2 mg/dL. Only 6 photos exist (one per level), so this is a feasibility
+signal, not a validated detection limit. It still does not reach sweat (0.4–2.2 mg/dL) or fasting
+tears (1–3 mg/dL) with any demonstrated reliability.
+
 ## 3. What would be needed
 
 | Requirement | Why | Evidence that it is achievable |

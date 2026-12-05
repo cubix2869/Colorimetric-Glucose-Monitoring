@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 // Automated accessibility check (WCAG 2.1 A/AA rules that axe can detect).
-const ROUTES = ["", "#/scan", "#/history", "#/trends", "#/devices", "#/settings", "#/lab/overview", "#/lab/models", "#/lab/dataset", "#/lab/colour", "#/lab/biofluid", "#/lab/literature"];
+const ROUTES = ["", "#/scan", "#/history", "#/trends", "#/devices", "#/settings", "#/lab/overview", "#/lab/models", "#/lab/dataset", "#/lab/colour", "#/lab/biofluid", "#/lab/external", "#/lab/literature"];
 
 test.describe("accessibility", () => {
   test.beforeEach(() => { test.skip(test.info().project.name !== "desktop", "run once"); });

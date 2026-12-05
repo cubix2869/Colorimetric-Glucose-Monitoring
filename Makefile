@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: setup data train test api web web-test bench all
+.PHONY: setup data train test api web web-test bench external all
 
 setup:            ## install Python and web dependencies
 	$(PY) -m pip install -e ".[dev,boost,export]"
@@ -20,6 +20,9 @@ test:
 
 bench:            ## scanner robustness benchmark on synthetic scenes
 	$(PY) -m vision.benchmark.scanner
+
+external:         ## analyse the Castelblanco external glucose data (download it first, see docs/research/datasets.md)
+	$(PY) -m ml.evaluation.castelblanco
 
 api:
 	$(PY) -m uvicorn backend.api.main:app --reload --port 8000

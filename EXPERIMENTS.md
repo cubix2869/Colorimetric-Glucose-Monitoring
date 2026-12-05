@@ -105,3 +105,41 @@ Each entry: question, setup, result, decision. Seeds are fixed; rerun with `make
   carry some selection optimism. The improvement at the low end and in extrapolation is large and
   follows from a hypothesis stated in advance, but it should be confirmed on new strips
   (`docs/research/next_experiment_protocol.md`).
+
+## E12. External low-concentration data: Castelblanco et al. glucose patch (category `external`)
+- Data: Zenodo 10.5281/zenodo.18660325 (CC BY 4.0), downloaded by hand by Andrew on 2026-12-05;
+  MD5 of both zips matches the Zenodo listing. Glucose reference set: 6 levels (0, 3.9, 7.8, 15.6,
+  31.3, 62.5 mg/dL), **one smartphone photo per level, 3 glucose pads per photo (18 pads)**, a
+  different chemistry (silk-ink paper patch, pale yellow → red) from the original GOx dipsticks.
+  Raw files stay in `data/external/raw/castelblanco2026/` (gitignored). The pixel pickle is read with
+  a numpy-only restricted unpickler. Run: `make external`.
+- Questions fixed before looking at results: (1) is there a measurable colour change below 62.5 mg/dL,
+  (2) how well does a colour-only curve recover a held-out level (leave-one-concentration-out, curve
+  `feature = α + β·log10(c + 1)`), (3) does our GOx model refuse this chemistry, (4) does white
+  balancing on the patch's printed white dots help.
+- Results:
+
+  | | Value |
+  |---|---|
+  | ΔE00 from blank at 3.9 / 7.8 / 15.6 / 31.3 / 62.5 mg/dL | 18.7 / 32.2 / 42.9 / 50.1 / 58.1 |
+  | ΔE00 per doubling (3.9 → 62.5 mg/dL) | 7–14, vs ≈ 3.6 for the original strips near 62.5 mg/dL |
+  | Within-pad pixel spread (median ΔE00 from pad median) | 2.5–3.9 |
+  | Spearman with concentration: ΔE-from-blank / a\* / L\* / G | 0.99 / 0.98 / −0.96 / −0.99 |
+  | LOCO error, interior levels (3.9–31.3 mg/dL): ΔE-from-blank / L\* / G | 2.3 / 2.2 / 1.5 mg/dL MAE |
+  | Rough LOD (3.3·SD of 3 blank pads / low-range slope), ΔE-from-blank | ≈ 0.3 mg/dL (optimistic, see caveats) |
+  | Our `gox-v1-gp-trend` model on these colours (negative control) | 18 / 18 refused as out of domain |
+  | Authors' own models, recomputed from their published predictions | baseline 5.0, U-Net+MLP 1.9 / 2.0 / 2.2 mg/dL MAE (0 / 10 / 20 % noise) |
+
+- White balancing on the printed white dots made LOCO **worse** (ΔE-from-blank 2.3 → 3.3 mg/dL) and the
+  62.5 mg/dL photo's white dots are clipped at 255, so that level cannot be balanced at all. The
+  uncorrected values are reported as the main result; balancing stays in the code as a diagnostic.
+- Interpretation: a sensitive chemistry gives large, monotonic colour changes across exactly the
+  tear/sweat-adjacent range where the original strips have no data, and simple CIELAB features
+  recover held-out levels to about 2 mg/dL. This supports the conclusion in
+  `docs/research/low_concentration_feasibility.md` that the limit is the chemistry, not the colour
+  pipeline.
+- Caveats: one photo per level, so lighting and concentration are confounded and the blank SD is
+  within-photo only (the LOD is a lower bound, not a detection limit). The authors' test rows appear
+  to be crops of the same 6 photos used in training, which would make their MAE optimistic too. No
+  model was trained on or applied across this chemistry beyond the refusal check. A real profile for
+  it needs replicate photos per level under varied lighting.
