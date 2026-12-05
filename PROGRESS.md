@@ -1,9 +1,12 @@
 # Progress and morning handover (2026-12-05)
 
-**Open questions for Andrew:** none blocking. Two decisions are worth checking:
+**Open questions for Andrew:** none blocking. Three things are worth checking:
 1. I built a responsive, installable web app instead of a native Expo app (reasons in
    `RESEARCH_LOG.md`). Say if you want a native build.
 2. Nothing is merged into `main`. Open a PR from `feature/blood-sweat-tears-v2` when you're happy.
+3. One open dataset might be worth downloading by hand: Castelblanco et al., Zenodo 18660325 (CC BY).
+   It has glucose patch images at 3.9–62.5 mg/dL, exactly the range below your strips. Zenodo is
+   blocked from my environment (`docs/research/datasets.md`).
 
 ## Finished
 
@@ -31,11 +34,35 @@
   database (15 entries with verification levels).
 - **CI.** Ruff, pytest, tsc, vitest, build and Playwright.
 
+## Added in the second half of the night
+
+- **Scanner robustness benchmark** (`make bench`): 200 random synthetic scenes found 4 failure modes,
+  all now fixed:
+  - a finger over a corner corrupted the lighting correction;
+  - a colour-cast false alarm;
+  - a blur check that depended on image resolution (it now measures blur in mm);
+  - partial glare going undetected.
+
+  Now 100% of good scenes are accepted, with pad ΔE00 median 0.37 and max 1.31, and 100% of bad
+  scenes are refused.
+- **Covered or damaged card patches** are detected and excluded, so calibration uses the rest.
+- **Biofluid lag question answered:** day-to-day drift in each person's tear/blood ratio dominates
+  the error. Lag correction cuts error from 6.6% to 3.6% only when that drift is removed. This
+  makes ratio stability the key quantity for any future study.
+- **Dataset ingestion CLI** (`python -m ml.preprocessing.ingest_external`): records provenance,
+  audits the data, and scores the existing models on new data without refitting.
+- **Security fix:** a crafted model id could reach the pickle loader. Ids are now allow-listed.
+  Payload limits were also added. See `SECURITY.md`.
+- **Accessibility:** WCAG AA contrast and ARIA fixes; automated axe checks pass in light and dark
+  themes.
+- **Literature:** 3 more entries (18 total), including a published phone-dipstick detection limit
+  of ≈ 2 mg/dL that makes the blank-strip experiment more worthwhile.
+
 ## Test status (all green)
 
-- pytest: 89 passed with the original files present; 79 passed and 10 skipped on a clean checkout.
+- pytest: 114 passed with the original files present (a clean checkout skips the data-dependent ones).
 - vitest: 8 passed (4 skip without generated data).
-- Playwright: 10 passed (desktop and mobile); 4 pass and 6 skip on a clean checkout.
+- Playwright: 34 passed (desktop and mobile, including 24 axe accessibility checks).
 - ruff: clean.
 
 ## Broken / not done
@@ -43,7 +70,6 @@
 See `BUGS.md`. The main gaps:
 - All scanner validation is synthetic, because no real photos exist.
 - The printed card's colours are unmeasured.
-- In the biofluid simulation, lag correction doesn't help, and the cause is not yet understood.
 - No external raw dataset could be found.
 
 ## Where to start
