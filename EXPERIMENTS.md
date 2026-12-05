@@ -67,3 +67,19 @@ Each entry: question, setup, result, decision. Seeds are fixed; rerun with `make
   max 1.31; 100 % refusal of blurred, glare, no-strip and dark scenes.
 - Caveat: rendered scenes, not photos. Real phone processing (tone curves, local contrast,
   denoising) is not modelled.
+
+## E10. Do the 90 % intervals hold in every concentration band?
+- Setup: `python -m ml.evaluation.conditional_coverage`; outer grouped 5-fold × 3, coverage per
+  true-concentration band; also tried Mondrian (binned-by-prediction) conformal.
+- Result (90 % level): GP 0.75 / 0.91 / 0.88 / 0.97 for 0–250 / 250–1000 / 1000–2000 / ≥ 2000 mg/dL;
+  Extra Trees 0.88 / 0.95 / 0.90 / 0.90; RF-original 0.90 / 0.93 / 0.84 / 0.93. Marginal coverage is
+  0.90–0.91 for all three. The GP's σ is nearly constant in log space, so its intervals do not widen
+  where it is least accurate.
+- Mondrian conformal did not fix the GP's low band (still 0.75, intervals 55 → 87 % wide) and made
+  Extra Trees' low-band intervals ≈ 200 % wide. The low band holds only 16 strips and its lowest
+  concentrations must be extrapolated in grouped CV, so no calibration method can be checked
+  reliably there.
+- Decision: keep global conformal and the GP default (0.75 vs 0.88 on 16 strips is a two-strip
+  difference); store per-band coverage on every model card; predictions in a band with coverage
+  more than 5 points below nominal carry a warning (Python and browser). The real fix is more
+  low-concentration strips (`docs/research/next_experiment_protocol.md`).

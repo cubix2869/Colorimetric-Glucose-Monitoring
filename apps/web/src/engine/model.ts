@@ -38,6 +38,7 @@ export interface ModelCard {
     mard_pct: number;
     mae: number;
     interval_coverage: Record<string, number>;
+    interval_coverage_by_band?: Record<string, Record<string, number>>;
     bands: Record<string, { mae: number; mard_pct: number }>;
   };
   limitations: string[];
@@ -166,6 +167,20 @@ export function assessDomain(card: ModelCard, train: CalibrationPoint[], lab: Ve
   return { status, nearestDE: nn, nearest: d.slice(0, k), reasons };
 }
 
+/** Warn when held-out coverage in the estimate's band fell short of the nominal level (mirrors Python). */
+export function conditionalCoverageWarning(card: ModelCard, estMgdl: number, level: number): string | null {
+  const byBand = card.validation.interval_coverage_by_band?.[String(level)];
+  if (!byBand) return null;
+  for (const [name, cov] of Object.entries(byBand)) {
+    const [a, b] = name.split("-");
+    const hi = b === "inf" ? Infinity : Number(b);
+    if (estMgdl >= Number(a) && estMgdl < hi && cov < level - 0.05) {
+      return `In the ${name.replace("-inf", "+")} mg/dL band, ${Math.round(level * 100)}% intervals covered only ${Math.round(cov * 100)}% of held-out strips during validation (few strips there): treat the interval as optimistic`;
+    }
+  }
+  return null;
+}
+
 export function predict(
   model: LoadedModel,
   train: CalibrationPoint[],
@@ -210,6 +225,8 @@ export function predict(
     base.warnings.push("No reference-card calibration: lighting and camera processing are not corrected");
   }
   if (lo < vlo || hi > vhi) base.warnings.push("Interval truncated to the calibrated range");
+  const bandWarn = conditionalCoverageWarning(card, est, level);
+  if (bandWarn) base.warnings.push(bandWarn);
   return { ...base, status, estimateMgdl: est, intervalMgdl: [Math.max(lo, vlo), Math.min(hi, vhi)] };
 }
 

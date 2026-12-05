@@ -47,29 +47,66 @@ def _scores(model: LogModel, X, y) -> np.ndarray:
     return r / sd if sd is not None else r
 
 
-def conformal_quantiles(kind: str, X, y, groups, n_folds=10, seed=SEED) -> tuple[dict, np.ndarray]:
-    scores = np.empty(len(y))
+# Mondrian (binned) conformal: bins on the PREDICTED concentration, so the bin is known at
+# prediction time. Coverage then holds within each bin, not only on average.
+MONDRIAN_EDGES_MGDL = (250.0, 1000.0)
+MONDRIAN_MIN_SCORES = 10
+
+
+def _q(scores: np.ndarray, lvl: float) -> float:
+    n = len(scores)
+    k = min(n, int(np.ceil((n + 1) * lvl)))
+    return float(np.sort(scores)[k - 1])
+
+
+def conformal_quantiles(kind: str, X, y, groups, n_folds=10, seed=SEED, return_mu=False):
+    scores, mu_oof = np.empty(len(y)), np.empty(len(y))
     for tr, te in grouped_folds(groups, n_folds, np.random.default_rng(seed)):
         m = LogModel(kind).fit(X[tr], y[tr])
         scores[te] = _scores(m, X[te], y[te])
-    n = len(scores)
-    q = {}
-    for lvl in LEVELS:
-        k = min(n, int(np.ceil((n + 1) * lvl)))
-        q[str(lvl)] = float(np.sort(scores)[k - 1])
+        mu_oof[te] = m.predict_log(X[te])[0]
+    q = {str(lvl): _q(scores, lvl) for lvl in LEVELS}
+    if return_mu:
+        return q, scores, mu_oof
     return q, scores
 
 
-def interval(model: LogModel, X, q: float):
+def mondrian_quantiles(scores: np.ndarray, mu_log10: np.ndarray, global_q: dict) -> dict:
+    """Per-bin quantiles; a bin with too few calibration scores falls back to the global quantile."""
+    b = np.digitize(10 ** mu_log10, MONDRIAN_EDGES_MGDL)
+    out = {"edges_mgdl": list(MONDRIAN_EDGES_MGDL), "n_per_bin": [int((b == i).sum()) for i in range(3)], "q": {}}
+    for lvl in LEVELS:
+        out["q"][str(lvl)] = [
+            max(_q(scores[b == i], lvl), 0.0) if (b == i).sum() >= MONDRIAN_MIN_SCORES else global_q[str(lvl)]
+            for i in range(3)
+        ]
+    return out
+
+
+def interval(model: LogModel, X, q):
+    """q: a float (global quantile) or (mondrian_dict, level) for binned quantiles."""
     mu, sd = model.predict_log(X)
-    half = q * sd if sd is not None else q
+    if isinstance(q, tuple):
+        mq, lvl = q
+        qv = np.asarray(mq["q"][str(lvl)])[np.digitize(10 ** mu, mq["edges_mgdl"])]
+    else:
+        qv = q
+    half = qv * sd if sd is not None else qv
     return 10 ** mu, 10 ** (mu - half), 10 ** (mu + half)
+
+
+BAND_EDGES = [(0.0, 250.0), (250.0, 1000.0), (1000.0, 2000.0), (2000.0, np.inf)]
+
+
+def _band_name(a: float, b: float) -> str:
+    return f"{a:g}-{b:g}" if np.isfinite(b) else f"{a:g}-inf"
 
 
 def outer_validation(kind: str, X, y, groups, repeats: int = 3) -> dict:
     """Outer grouped 5-fold CV: point metrics + interval coverage with inner-estimated quantiles."""
     reports, cover = [], {str(lv): [] for lv in LEVELS}
     widths = {str(lv): [] for lv in LEVELS}
+    band_cover = {str(lv): {_band_name(a, b): [] for a, b in BAND_EDGES} for lv in LEVELS}
     for r in range(repeats):
         pred = np.empty(len(y))
         lo = {str(lv): np.empty(len(y)) for lv in LEVELS}
@@ -82,6 +119,10 @@ def outer_validation(kind: str, X, y, groups, repeats: int = 3) -> dict:
                 pred[te], lo[str(lv)][te], hi[str(lv)][te] = p, l, h
         reports.append(regression_report(y, pred))
         for lv in LEVELS:
+            for a, b in BAND_EDGES:
+                m = (y >= a) & (y < b)
+                band_cover[str(lv)][_band_name(a, b)].append(
+                    float(np.mean((lo[str(lv)][m] <= y[m]) & (y[m] <= hi[str(lv)][m]))))
             ir = interval_report(y, lo[str(lv)], hi[str(lv)], lv)
             cover[str(lv)].append(ir["empirical_coverage"])
             widths[str(lv)].append(ir["median_relative_width_pct"])
@@ -92,6 +133,8 @@ def outer_validation(kind: str, X, y, groups, repeats: int = 3) -> dict:
         "bands": {b: {kk: float(np.mean([rp["bands"][b][kk] for rp in reports])) for kk in ("mae", "mard_pct")}
                   for b in reports[0]["bands"]},
         "interval_coverage": {lv: float(np.mean(v)) for lv, v in cover.items()},
+        # Conditional coverage per true-concentration band (marginal coverage can hide gaps).
+        "interval_coverage_by_band": {lv: {bn: float(np.mean(v)) for bn, v in d.items()} for lv, d in band_cover.items()},
         "interval_median_relative_width_pct": {lv: float(np.mean(v)) for lv, v in widths.items()},
     }
 

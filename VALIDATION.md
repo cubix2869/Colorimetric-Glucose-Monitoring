@@ -11,6 +11,7 @@ on the original 132-strip dataset unless stated.
 | Generalisation to unseen concentrations | Grouped-by-concentration 5-fold CV × 5 repeats, 18 candidate models | MARD 11.2–15.8 % for sensible models; original RF 12.2 % |
 | Registered models | Outer grouped 5-fold × 3 | GP 12.7 %, Extra Trees 12.9 %, RF-original 12.4 % MARD |
 | Interval calibration | Cross-conformal (10 grouped folds), checked on outer folds | 90 % intervals cover 90–91 % |
+| Conditional coverage | Per-band coverage of 90 % intervals, outer grouped CV | GP under-covers below 250 mg/dL (0.75, 16 strips) and over-covers ≥ 2000 (0.97); flagged in predictions |
 | Low range | Band metrics 0–250 mg/dL | MARD ≈ 21 % (GP outer CV); weakest region |
 | Extrapolation | Train ≥ 250, test < 250 and train < 2000, test ≥ 2000 | Fails (MARD often > 50 % low side). Enforced by range and applicability-domain refusal. |
 | JS / Python parity | Same probes through both implementations | Agreement to 1e-6 in log10 space (`model.test.ts`) |

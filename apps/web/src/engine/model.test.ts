@@ -27,4 +27,11 @@ describe.skipIf(!have)("model parity with Python", () => {
     expect(ok.status).toBe("quantified");
     expect(ok.isBloodGlucose).toBe(false);
   });
+  it("warns about under-covered low band like Python", () => {
+    const m: LoadedModel = { card: load("models/gox-v1-gp/card.json"), portable: load("models/gox-v1-gp/portable.json") };
+    const ds = load("dataset_original.json").rows.map((r: { lab: number[]; conc: number }) => ({ lab: r.lab, conc: r.conc }));
+    const p = predict(m, ds, [64.6, -7.7, 36.1]);
+    const cov = m.card.validation.interval_coverage_by_band?.["0.9"]?.["0-250"];
+    if (cov !== undefined && cov < 0.85) expect(p.warnings.some((w) => w.includes("0-250 mg/dL band"))).toBe(true);
+  });
 });

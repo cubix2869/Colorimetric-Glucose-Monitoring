@@ -34,6 +34,17 @@ Training-data fingerprint (SHA-256 of RGB + concentration) is stored in each car
 Cross-conformal intervals on |log10 y − μ| / σ (σ = GP posterior SD, or tree spread for Extra Trees),
 levels 0.8 / 0.9 / 0.95. Intervals are truncated to the validated range and flagged when they are.
 
+**Coverage by band (90 % level, held-out):**
+
+| Band (mg/dL) | GP | Extra Trees | RF-original |
+|---|---|---|---|
+| 0–250 (16 strips) | 0.75 | 0.88 | 0.90 |
+| 250–1000 | 0.91 | 0.95 | 0.93 |
+| 1000–2000 | 0.88 | 0.90 | 0.84 |
+| ≥ 2000 | 0.97 | 0.90 | 0.93 |
+
+Predictions in an under-covered band carry an explicit warning. See EXPERIMENTS E10.
+
 ## Refusals (applicability domain)
 
 A prediction is withheld (`not_quantifiable`) when the colour is more than ΔE00 11.7 from every

@@ -63,3 +63,13 @@ def test_registered_coverage_reasonable():
     card = json.loads((Path(__file__).resolve().parents[1] / "models/gox-v1-gp/card.json").read_text())
     cov = card["validation"]["interval_coverage"]["0.9"]
     assert 0.8 <= cov <= 0.98
+
+
+def test_conditional_coverage_warning_logic():
+    from backend.inference.predictor import conditional_coverage_warning
+
+    card = {"validation": {"interval_coverage_by_band": {"0.9": {"0-250": 0.75, "250-1000": 0.91, "2000-inf": 0.97}}}}
+    assert "0-250" in conditional_coverage_warning(card, 100.0, 0.9)
+    assert conditional_coverage_warning(card, 500.0, 0.9) is None
+    assert conditional_coverage_warning(card, 3000.0, 0.9) is None
+    assert conditional_coverage_warning({"validation": {}}, 100.0, 0.9) is None

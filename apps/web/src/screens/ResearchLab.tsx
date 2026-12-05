@@ -153,7 +153,11 @@ function Models({ d }: { d: ResearchData }) {
               <Metric label="90 % coverage" value={f3(card.validation.interval_coverage?.["0.9"])} />
             </div>
             <div className="small">
-              {Object.entries(card.validation.bands ?? {}).map(([band, v]) => <div key={band} className="spread"><span className="muted">{band.replace("-inf", "+")} mg/dL</span><span>MARD {f1(v.mard_pct)}%</span></div>)}
+              {Object.entries(card.validation.bands ?? {}).map(([band, v]) => {
+                const cov = card.validation.interval_coverage_by_band?.["0.9"]?.[band];
+                return <div key={band} className="spread"><span className="muted">{band.replace("-inf", "+")} mg/dL</span><span>MARD {f1(v.mard_pct)}%{cov !== undefined && <> · cov <span style={{ color: cov < 0.85 ? "var(--amber)" : undefined, fontWeight: cov < 0.85 ? 600 : undefined }}>{Math.round(cov * 100)}%</span></>}</span></div>;
+              })}
+              <div className="tiny muted" style={{ marginTop: 4 }}>"cov": share of held-out strips inside the 90% interval, per band. Few strips lie below 250 mg/dL, so that band's figure is uncertain.</div>
             </div>
             <details className="small"><summary>Limitations</summary><ul>{card.limitations.map((l) => <li key={l}>{l}</li>)}</ul></details>
           </div>

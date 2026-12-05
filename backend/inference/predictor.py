@@ -83,6 +83,19 @@ def model_card(model_id: str, models_dir: Path = MODELS) -> dict:
     return _load(model_id, str(models_dir)).card
 
 
+def conditional_coverage_warning(card: dict, est_mgdl: float, level: float) -> str | None:
+    """Warn when held-out coverage in the estimate's concentration band fell short of the nominal level."""
+    by_band = card.get("validation", {}).get("interval_coverage_by_band", {}).get(str(level))
+    if not by_band:
+        return None
+    for name, cov in by_band.items():
+        a, b = name.split("-")
+        if float(a) <= est_mgdl < (float("inf") if b == "inf" else float(b)) and cov < level - 0.05:
+            return (f"In the {name.replace('-inf', '+')} mg/dL band, {level:.0%} intervals covered only {cov:.0%} of "
+                    "held-out strips during validation (few strips there): treat the interval as optimistic")
+    return None
+
+
 def predict_from_lab(lab, model_id: str | None = None, level: float = 0.9, models_dir: Path = MODELS,
                      calibrated: bool = True) -> dict:
     lab = np.asarray(lab, float).reshape(3)
@@ -139,6 +152,9 @@ def predict_from_lab(lab, model_id: str | None = None, level: float = 0.9, model
                                   "the estimate is only meaningful under the original rig's conditions")
     if lo < lo_v or hi > hi_v:
         result["warnings"].append("Interval extends beyond the calibrated range and is truncated")
+    band_warning = conditional_coverage_warning(card, est, level)
+    if band_warning:
+        result["warnings"].append(band_warning)
     result.update(
         status=status,
         estimate_mgdl=round(est, 1),
