@@ -37,6 +37,7 @@ REPO = Path(__file__).resolve().parents[2]
 MODELS = REPO / "models"
 SEED = 20261205
 LEVELS = (0.8, 0.9, 0.95)
+DEFAULT_MODEL = "gox-v1-gp-trend"  # see EXPERIMENTS E11
 SENSOR_PROFILE = "gox-dipstick-yellow-green-v1"
 FEATURES = ["L", "a", "b"]
 
@@ -139,9 +140,19 @@ def outer_validation(kind: str, X, y, groups, repeats: int = 3) -> dict:
     }
 
 
+def range_holdout(kind: str, X, y) -> dict:
+    """Extrapolation check: train on part of the range, test beyond it (MARD %)."""
+    out = {}
+    for name, train in (("train_lt_2000_test_ge_2000", y < 2000), ("train_ge_250_test_lt_250", y >= 250)):
+        m = LogModel(kind).fit(X[train], y[train])
+        p = 10 ** m.predict_log(X[~train])[0]
+        out[name] = float(np.mean(np.abs(p - y[~train]) / y[~train]) * 100)
+    return out
+
+
 def export_portable(model: LogModel) -> dict:
     """JSON export consumed by the TypeScript engine (apps/web/src/engine/model.ts)."""
-    if model.kind == "gp":
+    if model.kind in ("gp", "gp-trend"):
         est = model.est
         k = est.kernel_
         const = float(k.k1.k1.constant_value)
@@ -159,6 +170,9 @@ def export_portable(model: LogModel) -> dict:
             "y_mean": float(np.ravel(est._y_train_mean)[0]),
             "y_std": float(np.ravel(est._y_train_std)[0]),
             "target": "log10_mgdl",
+            # Linear trend in standardised-feature space (gp-trend only): mu = trend(x) + GP(x).
+            "trend": ({"coef": model.trend.coef_.tolist(), "intercept": float(model.trend.intercept_)}
+                      if model.kind == "gp-trend" else None),
         }
     trees = []
     for t in model.est.estimators_:
@@ -172,7 +186,7 @@ def export_portable(model: LogModel) -> dict:
 
 
 def try_onnx(model: LogModel, path: Path) -> dict:
-    if model.kind == "gp":
+    if model.kind in ("gp", "gp-trend"):
         return {"onnx": None, "reason": "GP exported as portable JSON (exact); ONNX not needed"}
     try:
         import onnxruntime as ort
@@ -197,12 +211,14 @@ def main() -> dict:
     registry = []
     for kind, mid, desc in [
         ("gp", "gox-v1-gp", "Gaussian process (RBF-ARD + white noise) on L*a*b*, log10 target"),
+        ("gp-trend", "gox-v1-gp-trend", "Linear trend in log10 concentration + Gaussian process on the residuals, on L*a*b*"),
         ("extratrees", "gox-v1-extratrees", "Extra Trees (300 trees, min_samples_leaf=3) on L*a*b*, log10 target"),
         ("rf-original", "gox-v1-rf-original", "Original notebook RandomForest(50, depth 5, rs 41), raw target"),
     ]:
         t0 = time.time()
         q, scores = conformal_quantiles(kind, X, y, groups)
         val = outer_validation(kind, X, y, groups)
+        val["range_holdout_mard_pct"] = range_holdout(kind, X, y)
         model = LogModel(kind).fit(X, y)
         out = MODELS / mid
         out.mkdir(parents=True, exist_ok=True)
@@ -252,7 +268,7 @@ def main() -> dict:
         print(f"{mid:22s} MARD {val['mard_pct']:.1f}%  MAE {val['mae']:.0f}  cov90 "
               f"{val['interval_coverage']['0.9']:.2f}  width90 {val['interval_median_relative_width_pct']['0.9']:.0f}%"
               f"  ({card['train_seconds']}s)", flush=True)
-    (MODELS / "registry.json").write_text(json.dumps({"default": "gox-v1-gp", "models": registry}, indent=2))
+    (MODELS / "registry.json").write_text(json.dumps({"default": DEFAULT_MODEL, "models": registry}, indent=2))
     (MODELS / "domain_train_lab.json").write_text(json.dumps({"lab": X.tolist(), "conc": y.tolist()}))
     with open(MODELS / "domain.pkl", "wb") as f:
         pickle.dump(domain, f)

@@ -41,7 +41,7 @@ PROFILES: dict[str, SensorProfile] = {
             reaction_window_seconds=(160, 200),
             validated_range_mgdl=(62.5, 3500.0),
             status="calibrated",
-            default_model="gox-v1-gp",
+            default_model="gox-v1-gp-trend",
             notes=[
                 "Calibrated on one camera and one fixed lighting rig.",
                 "Physiological tear (~1-10 mg/dL) and sweat (<~5 mg/dL) glucose lie below the validated range.",

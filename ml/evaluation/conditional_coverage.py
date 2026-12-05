@@ -36,7 +36,7 @@ def run(level: float = 0.9, repeats: int = 3) -> dict:
     df = load_table()
     X, y = df[FEATURES].to_numpy(), df.glucose_mgdl.to_numpy()
     out = {"level": level, "repeats": repeats, "scheme": "outer grouped-by-concentration 5-fold", "models": {}}
-    for kind, mondrian in [(k, mo) for k in ("gp", "extratrees", "rf-original") for mo in (False, True)]:
+    for kind, mondrian in [(k, mo) for k in ("gp", "gp-trend", "extratrees", "rf-original") for mo in (False, True)]:
         res = Parallel(n_jobs=-1)(delayed(_one)(kind, X, y, y.copy(), r, level, mondrian) for r in range(repeats))
         bands = {}
         for a, b in BANDS:

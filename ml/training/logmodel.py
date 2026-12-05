@@ -5,6 +5,7 @@ import numpy as np
 from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import RBF, ConstantKernel, WhiteKernel
+from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
 SEED = 20261205
@@ -23,6 +24,15 @@ class LogModel:
             k = ConstantKernel(1.0, (1e-2, 1e2)) * RBF(np.ones(X.shape[1]), (1e-2, 1e3)) + WhiteKernel(1e-2, (1e-5, 1))
             self.est = GaussianProcessRegressor(k, normalize_y=True, n_restarts_optimizer=3, random_state=SEED)
             self.est.fit(self.scaler.transform(X), ly)
+        elif self.kind == "gp-trend":
+            # Linear trend in log concentration + GP on the residuals: the GP reverts to the trend
+            # (not to the mean) away from the data, so extrapolation degrades gracefully.
+            self.scaler = StandardScaler().fit(X)
+            Z = self.scaler.transform(X)
+            self.trend = Ridge(alpha=1.0).fit(Z, ly)
+            k = ConstantKernel(0.1, (1e-3, 10)) * RBF(np.ones(X.shape[1]), (1e-1, 1e3)) + WhiteKernel(1e-2, (1e-5, 1))
+            self.est = GaussianProcessRegressor(k, normalize_y=False, n_restarts_optimizer=3, random_state=SEED)
+            self.est.fit(Z, ly - self.trend.predict(Z))
         elif self.kind == "extratrees":
             self.est = ExtraTreesRegressor(n_estimators=300, min_samples_leaf=3, max_depth=None,
                                            random_state=SEED).fit(X, ly)
@@ -36,6 +46,10 @@ class LogModel:
         if self.kind == "gp":
             mu, sd = self.est.predict(self.scaler.transform(X), return_std=True)
             return mu, sd
+        if self.kind == "gp-trend":
+            Z = self.scaler.transform(X)
+            mu, sd = self.est.predict(Z, return_std=True)
+            return self.trend.predict(Z) + mu, sd
         if self.kind == "extratrees":
             per_tree = np.stack([t.predict(X) for t in self.est.estimators_])
             return per_tree.mean(0), per_tree.std(0) + 0.02  # floor avoids zero-width scores

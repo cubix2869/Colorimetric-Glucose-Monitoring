@@ -14,8 +14,8 @@
   copy errors in the workbook (row 60 swatch, row 77 b\*), confirmed the images are flat swatches rather
   than photos, and found that LAB came from plain sRGB, not a camera matrix.
   → `docs/research/original_methodology_audit.md`
-- **Honest accuracy.** Tested on concentrations the model never saw, error is MARD ≈ 12 % (≈ 21 %
-  below 250 mg/dL). 18 models land within 11–16 %, so the data limits accuracy, not the model.
+- **Honest accuracy.** Tested on concentrations the model never saw, error is MARD ≈ 12 % (≈ 13 %
+  below 250 mg/dL with the default gp-trend model; the old GP had ≈ 21 %). 18 models land within 11–16 %, so the data limits accuracy, not the model.
   → `EXPERIMENTS.md`, `MODEL_CARD.md`
 - **Colour engine, calibration card and scanner.** These include quality gates and refusal reasons,
   validated on synthetic scenes.
@@ -80,6 +80,18 @@
   now covered by end-to-end tests with synthetic photos.
 - **Offline:** add the web app to a phone's home screen and it keeps working without a connection
   after the first visit. Research data is cached; photos and history never go through the cache.
+
+## Fifth round: a better default model
+
+A linear trend in log concentration plus a Gaussian process on the residuals (`gox-v1-gp-trend`)
+beats the previous default everywhere that matters (EXPERIMENTS E11):
+- MARD 11.7 % (was 12.7 %).
+- Below 250 mg/dL: 13.4 % (was 20.9 %).
+- Extrapolating to concentrations below the training range: 22 % (was 57 %).
+- 90 % intervals now hold in every band (0.91–0.95; the old model had 0.75 at the low end).
+
+It is the new default in the registry, the API and the web app. It was chosen on the same validation
+data, so confirm it on the next batch of strips.
 
 ## Test status (all green)
 

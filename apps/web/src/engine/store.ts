@@ -28,7 +28,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   unit: "mg/dL",
   theme: "system",
-  modelId: "gox-v1-gp",
+  modelId: "gox-v1-gp-trend",
   intervalLevel: 0.9,
   serverAnalysisConsent: false,
   apiBase: "",

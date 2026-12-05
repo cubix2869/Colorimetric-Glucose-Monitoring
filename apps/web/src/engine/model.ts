@@ -17,6 +17,7 @@ export interface GpExport {
   y_mean: number;
   y_std: number;
   target: "log10_mgdl";
+  trend?: { coef: number[]; intercept: number } | null;
 }
 
 export interface ForestExport {
@@ -30,7 +31,7 @@ export interface ModelCard {
   version: string;
   description: string;
   sensor_profile: string;
-  kind: "gp" | "extratrees" | "rf-original";
+  kind: "gp" | "gp-trend" | "extratrees" | "rf-original";
   validated_range_mgdl: [number, number];
   conformal_quantiles: Record<string, number>;
   domain: { nn_warn: number; nn_reject: number; hue_range: [number, number]; L_range: [number, number] };
@@ -117,7 +118,8 @@ export function gpPredictLog(m: GpExport, x: number[]): { mu: number; sd: number
   for (const e of v) vv += e * e;
   // sklearn's predictive std includes the fitted WhiteKernel noise term (k(x,x) = constant + noise).
   const variance = Math.max(0, m.constant + m.white_noise - vv);
-  return { mu: mean * m.y_std + m.y_mean, sd: Math.sqrt(variance) * m.y_std };
+  const trend = m.trend ? m.trend.intercept + m.trend.coef.reduce((acc, c, i) => acc + c * xs[i], 0) : 0;
+  return { mu: mean * m.y_std + m.y_mean + trend, sd: Math.sqrt(variance) * m.y_std };
 }
 
 function treePredict(t: ForestExport["trees"][number], x: number[]): number {

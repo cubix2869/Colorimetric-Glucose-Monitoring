@@ -13,7 +13,7 @@ Biofluid Glucose Monitoring Using CIELAB Colorimetric Analysis"* (Arham Hasan & 
   to a printable ArUco calibration card.
 - **Scanner**: finds the card and strip in a photo or live camera frame, corrects lighting, checks
   blur, glare, exposure, uniformity and reaction timing, and refuses bad images with a reason.
-- **Models**: 18 models compared with grouped cross-validation; three registered models with
+- **Models**: 18 models compared with grouped cross-validation; four registered models with
   conformal prediction intervals, applicability-domain refusal, ONNX and portable JSON export, and
   in-browser inference.
 - **Research Lab** (web): baseline reproduction, data audit, model comparison, 3D CIELAB view, dataset
@@ -22,7 +22,7 @@ Biofluid Glucose Monitoring Using CIELAB Colorimetric Analysis"* (Arham Hasan & 
   twin. No hardware exists.
 
 Key results: the original model reproduces exactly (R² 0.985 on its split), but on concentrations it
-has never seen the honest error is **MARD ≈ 12 %** (≈ 21 % below 250 mg/dL). Tear and sweat glucose
+has never seen the honest error is **MARD ≈ 12 %** (≈ 13 % below 250 mg/dL with the default model). Tear and sweat glucose
 are 30–150× below the strips' lowest level, so the original chemistry cannot measure them. See
 `docs/research/`.
 

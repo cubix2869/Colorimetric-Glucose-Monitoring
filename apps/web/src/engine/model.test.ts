@@ -8,7 +8,7 @@ const load = (p: string) => JSON.parse(readFileSync(new URL(p, GEN), "utf8"));
 
 describe.skipIf(!have)("model parity with Python", () => {
   const parity = have ? load("parity.json") : null;
-  for (const id of ["gox-v1-gp", "gox-v1-extratrees", "gox-v1-rf-original"]) {
+  for (const id of ["gox-v1-gp", "gox-v1-gp-trend", "gox-v1-extratrees", "gox-v1-rf-original"]) {
     it(`${id} matches Python predictions`, () => {
       const m: LoadedModel = { card: load(`models/${id}/card.json`), portable: load(`models/${id}/portable.json`) };
       const ref = parity.models[id];

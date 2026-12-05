@@ -14,15 +14,17 @@ Every prediction carries `is_blood_glucose: false`.
 
 | model_id | Model | Target | Outer grouped-CV MARD | MAE | 90 % interval coverage |
 |---|---|---|---|---|---|
-| `gox-v1-gp` (default) | Gaussian process, RBF-ARD + white noise, on L\*a\*b\* | log10 mg/dL | 12.7 % | 150 mg/dL | 0.90 |
+| `gox-v1-gp-trend` (default) | Linear trend + Gaussian process on residuals, on L\*a\*b\* | log10 mg/dL | 11.7 % | 146 mg/dL | 0.93 |
+| `gox-v1-gp` | Gaussian process, RBF-ARD + white noise, on L\*a\*b\* | log10 mg/dL | 12.7 % | 150 mg/dL | 0.90 |
 | `gox-v1-extratrees` | Extra Trees, 300 trees, min leaf 3 | log10 mg/dL | 12.9 % | 171 mg/dL | 0.91 |
 | `gox-v1-rf-original` | Original notebook RF (50 trees, depth 5, seed 41) | raw mg/dL | 12.4 % | — | 0.91 |
 
-Default GP by band (MARD): 0–250 mg/dL 20.9 %, 250–1000 12.4 %, 1000–2000 12.2 %, ≥ 2000 10.0 %.
+Default model by band (MARD): 0–250 mg/dL 13.4 %, 250–1000 12.8 %, 1000–2000 11.2 %, ≥ 2000 10.1 %.
 
-The GP is the default not because it has the lowest error (differences between models are within
-noise) but because it extrapolates most gracefully (range hold-out MARD 20 % high / 57 % low vs ≈ 30 %
-/ 125 % for tree models) and gives a per-sample uncertainty that makes conformal intervals adaptive.
+The trend + GP model is the default because it is the most accurate overall and, more importantly,
+at the low end (13 % vs 18–21 % MARD below 250 mg/dL), it keeps 90 % intervals honest in every band,
+and it degrades most gracefully when pushed beyond its training range (EXPERIMENTS E11). It was
+selected on the same cross-validation data, so confirm on new strips.
 
 ## Training data
 
@@ -36,12 +38,12 @@ levels 0.8 / 0.9 / 0.95. Intervals are truncated to the validated range and flag
 
 **Coverage by band (90 % level, held-out):**
 
-| Band (mg/dL) | GP | Extra Trees | RF-original |
-|---|---|---|---|
-| 0–250 (16 strips) | 0.75 | 0.88 | 0.90 |
-| 250–1000 | 0.91 | 0.95 | 0.93 |
-| 1000–2000 | 0.88 | 0.90 | 0.84 |
-| ≥ 2000 | 0.97 | 0.90 | 0.93 |
+| Band (mg/dL) | GP + trend | GP | Extra Trees | RF-original |
+|---|---|---|---|---|
+| 0–250 (16 strips) | 0.94 | 0.75 | 0.88 | 0.90 |
+| 250–1000 | 0.91 | 0.91 | 0.95 | 0.93 |
+| 1000–2000 | 0.95 | 0.88 | 0.90 | 0.84 |
+| ≥ 2000 | 0.94 | 0.97 | 0.90 | 0.93 |
 
 Predictions in an under-covered band carry an explicit warning. See EXPERIMENTS E10.
 

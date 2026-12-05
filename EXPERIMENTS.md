@@ -83,3 +83,25 @@ Each entry: question, setup, result, decision. Seeds are fixed; rerun with `make
   difference); store per-band coverage on every model card; predictions in a band with coverage
   more than 5 points below nominal carry a warning (Python and browser). The real fix is more
   low-concentration strips (`docs/research/next_experiment_protocol.md`).
+
+## E11. Linear trend + GP residuals (`gp-trend`) — new default
+- Motivation (from E4, before testing): the plain GP reverts to the mean far from data, so it
+  extrapolates badly at the low end, while a linear model on log concentration extrapolated best there.
+  Hypothesis: a linear trend in log10 concentration with a GP on the residuals keeps the GP's local
+  accuracy and the trend's graceful extrapolation.
+- Result (outer grouped CV × 3, same protocol as the registered models):
+
+  | Model | MARD | 0–250 MARD | 90 % coverage (0–250 / 250–1000 / 1000–2000 / ≥ 2000) | Extrapolate low / high |
+  |---|---|---|---|---|
+  | GP | 12.7 % | 20.9 % | 0.75 / 0.91 / 0.88 / 0.97 | 57 % / 20 % |
+  | **GP + trend** | **11.7 %** | **13.4 %** | **0.94 / 0.91 / 0.95 / 0.94** | **22 % / 16 %** |
+  | Extra Trees | 12.9 % | 19.7 % | 0.88 / 0.95 / 0.90 / 0.90 | 144 % / 37 % |
+  | RF original | 12.4 % | 17.6 % | 0.90 / 0.93 / 0.84 / 0.93 | 129 % / 29 % |
+
+  Median 90 % interval width unchanged (52 % vs 53 %); overall coverage 0.93 (slightly conservative).
+- Decision: `gox-v1-gp-trend` becomes the default model (registry, sensor profile, web app). The plain
+  GP stays registered for comparison.
+- Caveat: this model was chosen after looking at the same cross-validation results, so its numbers
+  carry some selection optimism. The improvement at the low end and in extrapolation is large and
+  follows from a hypothesis stated in advance, but it should be confirmed on new strips
+  (`docs/research/next_experiment_protocol.md`).
