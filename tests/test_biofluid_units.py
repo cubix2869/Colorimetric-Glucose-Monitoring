@@ -36,3 +36,12 @@ def test_simulation_individual_calibration_beats_population():
     m = out["mard_pct_median"]
     assert m["individual_2pt"] < m["population_ratio"]
     assert out["data_category"] == "synthetic_simulation"
+
+
+def test_aihara_no_estimate_outside_model_support():
+    # Below ~0.93 mg/dL tear glucose the inverted published line would give a negative blood value.
+    r = research.aihara_population_estimate(0.5)
+    assert r["estimate_mgdl"] is None and r["in_model_support"] is False
+    assert r["interval_mgdl"][0] >= 0
+    ok = research.aihara_population_estimate(1.3)
+    assert ok["in_model_support"] and ok["estimate_mgdl"] > 0

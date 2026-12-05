@@ -105,11 +105,11 @@ class CardProfile:
     patches: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
-    def design(cls) -> "CardProfile":
+    def design(cls) -> CardProfile:
         return cls(patches={p.name: {"srgb": list(p.design_srgb), "neutral": p.neutral} for p in PATCHES})
 
     @classmethod
-    def load(cls, path: Path) -> "CardProfile":
+    def load(cls, path: Path) -> CardProfile:
         return cls(**json.loads(Path(path).read_text()))
 
     def reference_srgb01(self, names: list[str]) -> np.ndarray:

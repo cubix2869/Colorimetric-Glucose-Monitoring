@@ -1,0 +1,50 @@
+# Experiments
+
+Each entry: question, setup, result, decision. Seeds are fixed; rerun with `make train`.
+
+## E1. Reproduce the original baseline (2026-12-05)
+- Setup: notebook code path, stored L\*a\*b\*, split seed 42, RF seed 41.
+- Result: R² 0.9854, MSE 14419.42, 105/27 split. Report-average protocol: 0.942 ± 0.023 (report 0.948).
+- Decision: baseline confirmed; kept as `gox-v1-rf-original`.
+
+## E2. Random vs grouped validation
+- Question: does random splitting inflate accuracy, given 19 repeated concentrations?
+- Result: for most models, random K-fold and grouped CV are close (e.g. original RF MARD 12.3 % vs
+  12.2 %), but the notebook's single random split (R² 0.985) is far above the grouped-CV R² (0.944).
+  The single-split number was optimistic mostly because of which strips landed in the test set.
+- Decision: grouped CV is the reported metric; single-split R² is never quoted as accuracy.
+
+## E3. Model comparison (18 candidates)
+- Setup: `ml/training/compare.py`; feature sets lab / lab_lch / chromaticity / full / hue_only; raw
+  vs log target; nested grid search where tuned; 5 repeats.
+- Result (grouped MARD): Extra Trees 11.2 %, GBR 11.5 %, GP 11.7 %, RF tuned 11.8 %, RF original 12.2 %,
+  XGBoost 12.8 %, KNN 13.5 %, LightGBM 13.7 %, isotonic on hue 13.9 %, 4PL on hue 14.3 %, linear on raw
+  target 73 %.
+- Decision: model choice matters little among non-linear models; the data is the bottleneck. Log
+  target is essential. Hue alone carries most of the signal (4PL/isotonic within 2–3 points).
+
+## E4. Extrapolation
+- Train < 2000 → test ≥ 2000: GP 20 %, trees ≈ 30 %. Train ≥ 250 → test < 250: GP 57 %, trees ≈ 125 %,
+  linear on log target 21 %.
+- Decision: never extrapolate; enforce range and domain refusals. Simple monotone models extrapolate
+  better at the low end, worth revisiting when low-concentration data exists.
+
+## E5. Conformal intervals
+- Result: 90 % coverage 0.90 (GP), 0.91 (ET, RF) on outer folds; GP median interval width ≈ 53 % of
+  the estimate.
+- Decision: ship 80/90/95 % levels, default 90 %.
+
+## E6. Lighting simulation (synthetic_simulation)
+- Setup: ColorChecker spectra + Nikon 5100 sensitivities + 6 illuminants; strip colours spectrally
+  upsampled (Mallett & Yuksel 2019, check ΔE00 0.09); 5 noise draws.
+- Result: mean strip ΔE00 uncorrected 2.1–4.9, white balance 0.8–2.6, affine CCM 0.70–1.51.
+- Decision: affine 3×4 CCM is the default correction; polynomial methods overfit with 12 patches.
+
+## E7. Synthetic scanner tests
+- Card calibration recovers pad colour to ΔE00 < 0.6 under colour casts; flat-field correction reduces
+  shading error from 1.52 to 0.57.
+
+## E8. Biofluid conversion strategies (synthetic_simulation)
+- Median MARD: population ratio 40 %, historical tear equation 28 %, individual 2-point 19 %, 2-point +
+  lag 20 %. See `docs/research/biofluid_research.md`.
+- Decision: Stage B stays research-only.

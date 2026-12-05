@@ -17,13 +17,12 @@ from __future__ import annotations
 import json
 import time
 import warnings
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.ensemble import ExtraTreesRegressor, GradientBoostingRegressor, RandomForestRegressor
@@ -246,7 +245,7 @@ def run(n_repeats: int = N_REPEATS, only: list[str] | None = None, n_jobs: int =
         g = entry["grouped_conc"]
         print(f"{name:34s} grouped MAE {g['mae']:7.1f}  MARD {g['mard_pct']:5.1f}%  R2 {g['r2']:.3f}  "
               f"({entry['seconds']}s)", flush=True)
-    return {"seed": SEED, "n_repeats": n_repeats, "n_samples": int(len(y)), "results": results}, oof_store, y
+    return {"seed": SEED, "n_repeats": n_repeats, "n_samples": len(y), "results": results}, oof_store, y
 
 
 def make_figures(summary: dict, oof_store: dict, y: np.ndarray) -> None:
@@ -268,7 +267,7 @@ def make_figures(summary: dict, oof_store: dict, y: np.ndarray) -> None:
 
     top = names[:3] + ["RF original (raw target)"]
     fig, axes = plt.subplots(1, len(top), figsize=(4.2 * len(top), 4), sharex=True, sharey=True)
-    for ax, n in zip(axes, top):
+    for ax, n in zip(axes, top, strict=False):
         p = oof_store[(n, "grouped_conc")]
         ax.loglog(y, p, "o", ms=3.5, alpha=0.7, color="#1d3557")
         ax.plot([50, 4000], [50, 4000], "--", color="#999")

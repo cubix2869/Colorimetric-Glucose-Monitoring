@@ -405,7 +405,7 @@ function Biofluid({ d }: { d: ResearchData }) {
   const [ack, setAck] = useState(false);
   const b = d.biofluid;
   if (!b) return <p className="muted">Biofluid research data not generated.</p>;
-  const curve = b.aihara_curve as { tear_mgdl: number; estimate_mgdl: number; interval_mgdl: [number, number] }[];
+  const curve = (b.aihara_curve as { tear_mgdl: number; estimate_mgdl: number | null; interval_mgdl: [number, number] }[]).filter((c): c is { tear_mgdl: number; estimate_mgdl: number; interval_mgdl: [number, number] } => c.estimate_mgdl !== null);
   const chao = b.chao_ratios as { t_h: number; tear: number; blood: number; blood_over_tear: number }[];
   const sim = b.strategy_simulation;
   const series: Series[] = [

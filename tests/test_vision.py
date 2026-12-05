@@ -8,7 +8,7 @@ from PIL import Image
 from vision.color_correction.calibration import CalibrationError, fit_correction
 from vision.color_correction.colorspace import delta_e2000, rgb8_to_lab
 from vision.detection.card import PATCHES, card_svg
-from vision.pipeline import analyse, decode_image, ImageRejected
+from vision.pipeline import ImageRejected, analyse, decode_image
 from vision.synthetic import Scene, encode_jpeg, render_scene
 
 PAD = (120, 146, 86)

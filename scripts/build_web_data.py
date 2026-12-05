@@ -76,7 +76,7 @@ def main() -> None:
         "aihara_curve": [
             {"tear_mgdl": t, **{k: v for k, v in research.aihara_population_estimate(t).items()
                                 if k in ("estimate_mgdl", "interval_mgdl")}}
-            for t in np.round(np.linspace(0.6, 12, 40), 3).tolist()
+            for t in np.round(np.linspace(1.0, 12, 40), 3).tolist()
         ],
         "strategy_simulation": research.compare_conversion_strategies(),
         "flags": research.RESEARCH_FLAG,

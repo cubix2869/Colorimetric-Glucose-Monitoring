@@ -311,4 +311,4 @@ async def telemetry(ws: WebSocket, device_id: str = "lens-sim-001", seed: int = 
         return
 
 
-__all__ = ["app", "PacketValidator"]
+__all__ = ["PacketValidator", "app"]

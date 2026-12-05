@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "blood-sweat-tears"
 version = "2.0.0a1"
@@ -23,6 +27,9 @@ dev = ["pytest>=8", "httpx>=0.27", "colour-science>=0.4.4", "ruff>=0.4"]
 boost = ["xgboost>=2", "lightgbm>=4"]
 export = ["skl2onnx>=1.16", "onnx>=1.15", "onnxruntime>=1.17"]
 
+[tool.setuptools.packages.find]
+include = ["vision*", "ml*", "backend*", "hardware*", "scripts*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
@@ -31,3 +38,9 @@ addopts = "-q"
 [tool.ruff]
 line-length = 110
 target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# B008: FastAPI's File()/Form() defaults are idiomatic. B023: closures in simulate_lighting are
+# called inside the same loop iteration, so late binding cannot bite.
+ignore = ["B008", "B023", "E501", "E741"]

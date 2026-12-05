@@ -27,7 +27,7 @@ def regression_report(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     # ISO-15197-shaped yardstick: within 15 mg/dL below 100 mg/dL, else within 15 %.
     within15 = np.where(y_true < 100, ae <= 15, rel <= 0.15)
     out = {
-        "n": int(len(y_true)),
+        "n": len(y_true),
         "r2": 1 - ss_res / ss_tot if ss_tot > 0 else float("nan"),
         "mae": float(ae.mean()),
         "rmse": float(np.sqrt(np.mean(err**2))),

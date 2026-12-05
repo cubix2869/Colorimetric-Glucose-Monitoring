@@ -130,7 +130,7 @@ def detect_card(rgb: np.ndarray) -> tuple[np.ndarray | None, int]:
     ref = marker_corners_mm()
     src, dst = [], []
     found = 0
-    for c, i in zip(corners, ids.ravel()):
+    for c, i in zip(corners, ids.ravel(), strict=False):
         if int(i) in MARKER_IDS:
             found += 1
             src.append(c.reshape(4, 2))
@@ -276,7 +276,7 @@ def pad_features(pixels_rgb8: np.ndarray, correction: ColourCorrection | None, w
     q = np.percentile(lab, [5, 25, 50, 75, 95], axis=0)
     hist, _ = np.histogram(lab_to_lch(lab)[:, 2], bins=18, range=(0, 360))
     out = {
-        "n_pixels": int(len(px)),
+        "n_pixels": len(px),
         "rgb8_median": (med_rgb * 255).round(2).tolist(),
         "rgb8_mean": (px.mean(0) * 255).round(2).tolist(),
         "hex": rgb8_to_hex(np.clip(np.round(med_rgb * 255), 0, 255)),
@@ -343,7 +343,7 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
             clipped.append(bool(((patch >= 253).any(axis=1)).mean() > 0.05 or ((patch <= 2).all(axis=1)).mean() > 0.05))
         meas = np.array(meas)
         clipped = np.array(clipped)
-        res.quality["clipped_patches"] = [n for n, c in zip(names, clipped) if c]
+        res.quality["clipped_patches"] = [n for n, c in zip(names, clipped, strict=False) if c]
         white_L = float(_lab_of(meas[names.index("white")])[0])
         res.quality["white_patch_L"] = white_L
         if clipped.sum() >= 3:
@@ -372,7 +372,7 @@ def analyse(data: bytes, roi: tuple[float, float, float, float] | None = None,
              "corrected_rgb8": (c * 255).round(1).tolist(),
              "dE00_before": float(delta_e2000(_lab_of(m), _lab_of(r))),
              "dE00_after": float(delta_e2000(_lab_of(c), _lab_of(r)))}
-            for n, m, r, c in zip(names, meas, ref, corrected_meas)
+            for n, m, r, c in zip(names, meas, ref, corrected_meas, strict=False)
         ]
         if corr is not None:
             res.corrected_preview = (corr.apply_encoded(card.astype(float) / 255.0) * 255).round().astype(np.uint8)
@@ -465,5 +465,13 @@ def srgb01_to_lab(rgb01: np.ndarray) -> np.ndarray:
     return _lab_of(rgb01)
 
 
-__all__ = ["analyse", "decode_image", "detect_card", "ImageRejected", "AnalysisResult", "srgb01_to_lab",
-           "srgb_decode", "srgb_encode"]
+__all__ = [
+    "AnalysisResult",
+    "ImageRejected",
+    "analyse",
+    "decode_image",
+    "detect_card",
+    "srgb01_to_lab",
+    "srgb_decode",
+    "srgb_encode",
+]

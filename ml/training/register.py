@@ -28,10 +28,10 @@ import numpy as np
 
 from backend.inference.domain import DomainModel
 from ml.evaluation.metrics import interval_report, regression_report
-from ml.training.logmodel import LogModel
 from ml.preprocessing.features import FEATURE_VERSION
 from ml.training.baseline import load_table
 from ml.training.compare import grouped_folds
+from ml.training.logmodel import LogModel
 
 REPO = Path(__file__).resolve().parents[2]
 MODELS = REPO / "models"
@@ -185,7 +185,7 @@ def main() -> dict:
             "preprocessing": "Median pad colour -> 8-bit sRGB -> CIELAB (D65, 2 deg). Inputs must be "
                              "colour-corrected to the reference conditions of the original rig.",
             "target": "glucose mg/dL in aqueous dextrose solution (sample concentration, NOT blood glucose)",
-            "training_data": {"source": "original_experimental (Hasan & Song 2026)", "n": int(len(y)),
+            "training_data": {"source": "original_experimental (Hasan & Song 2026)", "n": len(y),
                               "sha256_of_rgb_and_conc": data_hash},
             "validated_range_mgdl": [float(y.min()), float(y.max())],
             "conformal_quantiles": q,

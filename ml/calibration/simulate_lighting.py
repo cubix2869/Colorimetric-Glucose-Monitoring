@@ -79,7 +79,6 @@ def run(n_noise_draws: int = 5) -> dict:
     neutral = np.array([n.startswith(("white", "neutral", "black")) for n in cc_names])
 
     d65 = illum["D65"]
-    gt_cc_lab = xyz_to_lab(_xyz(cc_refl, d65, cmfs))
     gt_strip_lab = xyz_to_lab(_xyz(strip_refl, d65, cmfs))
     # Spectral upsampling fidelity check (D65 render vs original sRGB-derived LAB).
     from vision.color_correction.colorspace import rgb8_to_lab

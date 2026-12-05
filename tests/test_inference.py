@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-
 from conftest import needs_original
 
 pytestmark = needs_original
@@ -49,8 +48,8 @@ def test_unsupported_level():
 
 
 def test_model_reproducible():
-    from ml.training.logmodel import LogModel
     from ml.training.baseline import load_table
+    from ml.training.logmodel import LogModel
     df = load_table()
     X, y = df[["L", "a", "b"]].to_numpy(), df.glucose_mgdl.to_numpy()
     a = LogModel("extratrees").fit(X, y).predict_log(X[:5])[0]

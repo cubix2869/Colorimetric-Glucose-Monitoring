@@ -27,7 +27,7 @@ class DomainModel:
     L_range: tuple[float, float]
 
     @classmethod
-    def fit(cls, lab: np.ndarray) -> "DomainModel":
+    def fit(cls, lab: np.ndarray) -> DomainModel:
         lab = np.asarray(lab, float)
         d = delta_e2000(lab[:, None, :], lab[None, :, :])
         np.fill_diagonal(d, np.inf)

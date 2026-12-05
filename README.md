@@ -1,0 +1,69 @@
+# Blood, Sweat & Tears 2.0
+
+A research platform built from the 2026 science-fair project *"Blood, Sweat & Tears: Non-Invasive
+Biofluid Glucose Monitoring Using CIELAB Colorimetric Analysis"* (Arham Hasan & Andrew Song).
+
+> **Research prototype. Not a medical device.** It measures glucose in prepared test solutions on
+> glucose oxidase (GOx) strips. It does not measure blood, tear or sweat glucose, and it gives no
+> diagnosis or treatment guidance.
+
+## What it does
+
+- **Colour engine**: sRGB / Display P3 → CIELAB, CIEDE2000, and seven colour-correction methods fitted
+  to a printable ArUco calibration card.
+- **Scanner**: finds the card and strip in a photo or live camera frame, corrects lighting, checks
+  blur, glare, exposure, uniformity and reaction timing, and refuses bad images with a reason.
+- **Models**: 18 models compared with grouped cross-validation; three registered models with
+  conformal prediction intervals, applicability-domain refusal, ONNX and portable JSON export, and
+  in-browser inference.
+- **Research Lab** (web): baseline reproduction, data audit, model comparison, 3D CIELAB view, dataset
+  explorer, colour lab, lighting simulation, biofluid research engine, literature database.
+- **Wearables (simulated)**: smart-lens telemetry simulator, device adapters and a 3D lens digital
+  twin. No hardware exists.
+
+Key results: the original model reproduces exactly (R² 0.985 on its split), but on concentrations it
+has never seen the honest error is **MARD ≈ 12 %** (≈ 21 % below 250 mg/dL). Tear and sweat glucose
+are 30–150× below the strips' lowest level, so the original chemistry cannot measure them. See
+`docs/research/`.
+
+## Quick start
+
+Requires Python ≥ 3.11 and Node ≥ 20.
+
+```bash
+make setup                    # Python + web dependencies
+# Put the original files in data/original/ (they are not in this public repo):
+#   "Color Data [FINAL].xlsx", "Glucose_Predictor_AI[FINAL].ipynb", "Formal Report.docx"
+make train                    # audit, reproduce, compare, register models, export web data (~ minutes)
+make test                     # Python tests
+make api                      # FastAPI on http://127.0.0.1:8000  (docs at /docs)
+make web                      # web app on http://127.0.0.1:5173
+```
+
+Without the original files, the tests that need them skip, and the web app runs but shows that
+research data is missing.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `vision/` | colour science, calibration card, image pipeline, synthetic scene renderer |
+| `ml/` | ingestion and audit, features, training, comparison, registry, lighting simulation, biofluid research engine |
+| `backend/` | FastAPI app, inference, sensor profiles, applicability domain, telemetry simulator, SQLite history |
+| `apps/web/` | React + Vite web app (mobile responsive, installable) |
+| `docs/research/` | audit, feasibility, biofluid, contact lens, regulatory/privacy, datasets, literature |
+| `tests/` | pytest suite |
+
+Project notes: `PLAN.md`, `ROADMAP.md`, `PROGRESS.md`, `EXPERIMENTS.md`, `BUGS.md`,
+`RESEARCH_LOG.md`, `MODEL_CARD.md`, `VALIDATION.md`, `CHANGELOG.md`.
+
+## Data policy
+
+This repository is public. The original research files, anything derived from them (processed tables,
+trained models, generated web data) and any user data are gitignored and regenerated locally. Each
+record carries a data category: `original_experimental`, `external`, `digitized`, `augmented` or
+`synthetic_simulation`.
+
+## Licence
+
+MIT (code). The original research data is not included and is not covered by this licence.

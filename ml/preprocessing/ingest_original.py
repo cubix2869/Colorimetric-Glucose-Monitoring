@@ -62,7 +62,7 @@ def _swatch_map(xlsx: Path) -> dict[int, tuple[str, bytes]]:
             if rid and tgt:
                 rmap[rid.group(1)] = tgt.group(1)
         xml = z.read(drawing).decode()
-        for block in re.findall(r"<xdr:oneCellAnchor>(.*?)</xdr:oneCellAnchor>", xml, re.S):
+        for block in re.findall(r"<xdr:oneCellAnchor>(.*?)</xdr:oneCellAnchor>", xml, re.DOTALL):
             emb = re.search(r'r:embed="(rId\d+)"', block)
             if not emb:
                 continue

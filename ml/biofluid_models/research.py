@@ -124,9 +124,13 @@ def aihara_population_estimate(tear_mgdl: float, level: float = 0.95) -> dict:
     sd_int = np.sqrt(p["random_intercept_variance_log10"])
     pg = (np.log10(tg_mmol) - p["intercept"]) / p["slope_per_mmol"]
     half = z * sd_int / p["slope_per_mmol"]
+    # Below TG = 10**intercept mmol/L (~0.9 mg/dL) the inverted line gives a negative blood value:
+    # the published model has no support there, so no point estimate is returned.
+    in_support = bool(pg > 0)
     return {
         "model": "aihara2021_population_inverse",
-        "estimate_mgdl": float(pg * MGDL_PER_MMOL),
+        "estimate_mgdl": float(pg * MGDL_PER_MMOL) if in_support else None,
+        "in_model_support": in_support,
         "interval_mgdl": [float(max(0.0, (pg - half) * MGDL_PER_MMOL)), float((pg + half) * MGDL_PER_MMOL)],
         "interval_level": level,
         "note": "Interval reflects only between-person intercept variance reported by Aihara et al.; it is "
@@ -138,7 +142,7 @@ def aihara_population_estimate(tear_mgdl: float, level: float = 0.95) -> dict:
 def chao_ratio_table() -> list[dict]:
     p = PUBLISHED["chao2022_ogtt"]
     return [{"t_h": t, "tear": tg, "blood": bg, "blood_over_tear": bg / tg}
-            for t, tg, bg in zip(p["timepoints_h"], p["tear_mean"], p["blood_mean"])]
+            for t, tg, bg in zip(p["timepoints_h"], p["tear_mean"], p["blood_mean"], strict=False)]
 
 
 # ---------------------------------------------------------------------------

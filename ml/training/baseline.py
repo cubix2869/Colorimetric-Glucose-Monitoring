@@ -49,13 +49,13 @@ def reproduce_notebook(df: pd.DataFrame, lab_source: str = "stored") -> dict:
     pred = rf.predict(X_te)
     return {
         "lab_source": lab_source,
-        "n_train": int(len(y_tr)),
-        "n_test": int(len(y_te)),
+        "n_train": len(y_tr),
+        "n_test": len(y_te),
         "mse": float(mean_squared_error(y_te, pred)),
         "rmse": float(np.sqrt(mean_squared_error(y_te, pred))),
         "mae": float(mean_absolute_error(y_te, pred)),
         "r2": float(r2_score(y_te, pred)),
-        "feature_importances": dict(zip(["L*", "a*", "b*"], rf.feature_importances_.round(4).tolist())),
+        "feature_importances": dict(zip(["L*", "a*", "b*"], rf.feature_importances_.round(4).tolist(), strict=False)),
         "test_concentrations": sorted(y_te.tolist()),
     }
 
