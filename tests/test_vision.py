@@ -156,3 +156,12 @@ def test_card_svg_and_layout():
     assert svg.startswith("<svg") and "uncertified" in svg
     for p in PATCHES:
         assert p.x_mm + p.w_mm < 77  # clear of right markers
+
+
+def test_web_card_svg_in_sync():
+    from pathlib import Path
+
+    from vision.detection.card import card_svg
+
+    committed = Path(__file__).resolve().parents[1] / "apps/web/public/bst-calibration-card.svg"
+    assert committed.read_text() == card_svg(), "regenerate apps/web/public/bst-calibration-card.svg"

@@ -392,8 +392,8 @@ function Calibration({ d }: { d: ResearchData }) {
         <p className="small">The card has four ArUco markers, six neutral and six chromatic patches, and a window for the strip. The scanner uses it to undo perspective, lighting colour and camera processing.</p>
         <div className="notice notice-warn"><strong>Uncertified.</strong><span>Home-printed patches are not colorimetrically certified. Measure the printed card with a reference instrument, or calibrate against a commercial ColorChecker, before relying on absolute colour.</span></div>
         <div className="row">
-          <a className="btn btn-primary btn-sm" href="/api/card.svg" download="bst-calibration-card.svg">Download card (SVG)</a>
-          <span className="tiny muted">Requires the local API server (<span className="mono">make api</span>).</span>
+          <a className="btn btn-primary btn-sm" href="/bst-calibration-card.svg" download="bst-calibration-card.svg">Download card (SVG)</a>
+          <span className="tiny muted">Print at 100 % scale (90 × 55 mm).</span>
         </div>
       </section>
     </div>

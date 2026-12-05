@@ -1,7 +1,6 @@
 # Roadmap
 
 ## Near term (software, no new lab work)
-- Client-side calibration card generation (remove API dependency for download).
 - Dataset ingestion CLI for future strip datasets (`data/external/`), with audit and category tagging.
 - Optional native shell (Expo) for iOS camera control and Core NFC.
 - Accessibility pass (screen reader labels on charts, colour-blind-safe palettes everywhere).
