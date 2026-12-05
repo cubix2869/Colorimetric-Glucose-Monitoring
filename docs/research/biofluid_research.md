@@ -71,9 +71,22 @@ they are not fitted to any raw dataset because none is openly available.
 
 Reading: even with individual calibration, the simulated error is far above what home glucose meters
 must meet (ISO 15197: 95 % within ±15 mg/dL or ±15 %). The ranking (individual > population) is
-robust to the assumptions; the exact numbers are not. Lag correction did not reduce the error in
-this simulation; we have not yet established why (open item in `BUGS.md`), so no conclusion about
-lag handling in real people should be drawn from it.
+robust to the assumptions; the exact numbers are not.
+
+**Which error source dominates?** `sensitivity_analysis()` switches error sources off one at a time
+(median MARD, synthetic):
+
+| Scenario | Population ratio | Historical eq. | Individual 2-pt | 2-pt + lag |
+|---|---|---|---|---|
+| Default assumptions | 40 % | 28 % | 19 % | 20 % |
+| Half day-to-day ratio drift (SD 0.04) | 37 % | 30 % | 11 % | 10 % |
+| No day-to-day ratio drift | 35 % | 30 % | 6.6 % | 3.6 % |
+| No drift, no sensor noise | 35 % | 30 % | 2.8 % | 0.6 % |
+
+Day-to-day drift of each person's tear/blood ratio (assumed SD 0.08 log10, about ±20 %) dominates
+individually calibrated error; lag correction only pays off once that drift is small. Whether real
+drift is that large is unknown, because no openly available raw data measures it. This makes
+day-to-day ratio stability the single most important quantity for any future paired study to measure.
 
 ## 5. What would make Stage B scientifically testable
 

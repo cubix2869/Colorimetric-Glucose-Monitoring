@@ -79,6 +79,7 @@ def main() -> None:
             for t in np.round(np.linspace(1.0, 12, 40), 3).tolist()
         ],
         "strategy_simulation": research.compare_conversion_strategies(),
+        "sensitivity": research.sensitivity_analysis(),
         "flags": research.RESEARCH_FLAG,
     }
     (OUT / "biofluid.json").write_text(json.dumps(bio))

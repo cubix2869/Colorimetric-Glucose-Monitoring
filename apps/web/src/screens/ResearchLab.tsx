@@ -438,6 +438,19 @@ function Biofluid({ d }: { d: ResearchData }) {
               <thead><tr><th>Strategy</th><th className="num">Median MARD %</th><th className="num">90th percentile MARD %</th></tr></thead>
               <tbody>{strategies.map(([k, l]) => <tr key={k}><td>{l}</td><td className="num">{f1(sim.mard_pct_median[k])}</td><td className="num">{f1(sim.mard_pct_p90[k])}</td></tr>)}</tbody>
             </table></div>
+            {b.sensitivity && (
+              <>
+                <h3>Which error source dominates?</h3>
+                <p className="small muted">The same simulation with error sources switched off (median MARD %).</p>
+                <div className="table-wrap"><table className="data">
+                  <thead><tr><th>Scenario</th>{strategies.map(([k, l]) => <th key={k} className="num">{l}</th>)}</tr></thead>
+                  <tbody>{(b.sensitivity.scenarios as { scenario: string; mard_pct_median: Record<string, number> }[]).map((r) => (
+                    <tr key={r.scenario}><td>{r.scenario}</td>{strategies.map(([k]) => <td key={k} className="num">{f1(r.mard_pct_median[k])}</td>)}</tr>
+                  ))}</tbody>
+                </table></div>
+                <p className="small">Day-to-day drift in a person's tear/blood ratio is the main error once each person is calibrated. Lag correction only helps when that drift is small, which is an assumption no published raw data can yet confirm.</p>
+              </>
+            )}
           </section>
           <section className="panel panel-pad stack">
             <h2>Why the original strips cannot read tears or sweat</h2>

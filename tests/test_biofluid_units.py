@@ -45,3 +45,11 @@ def test_aihara_no_estimate_outside_model_support():
     assert r["interval_mgdl"][0] >= 0
     ok = research.aihara_population_estimate(1.3)
     assert ok["in_model_support"] and ok["estimate_mgdl"] > 0
+
+
+def test_lag_correction_helps_once_ratio_drift_is_removed():
+    from ml.biofluid_models.research import CohortParams, compare_conversion_strategies
+
+    m = compare_conversion_strategies(CohortParams(log_ratio_sd_within=0.0, n_people=12))["mard_pct_median"]
+    assert m["individual_2pt_lag"] < m["individual_2pt"]
+    assert m["individual_2pt"] < m["population_ratio"]

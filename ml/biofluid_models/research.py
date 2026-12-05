@@ -227,3 +227,24 @@ def compare_conversion_strategies(p: CohortParams = CohortParams()) -> dict:
         "mard_pct_p90": {k: float(np.percentile(v, 90)) for k, v in out.items()},
         **RESEARCH_FLAG,
     }
+
+
+SENSITIVITY_SCENARIOS: dict[str, dict] = {
+    "default assumptions": {},
+    "half day-to-day ratio drift (SD 0.04)": {"log_ratio_sd_within": 0.04},
+    "no day-to-day ratio drift": {"log_ratio_sd_within": 0.0},
+    "no ratio drift, no sensor noise": {"log_ratio_sd_within": 0.0, "sensor_cv": 0.0},
+}
+
+
+def sensitivity_analysis() -> dict:
+    """Ablate the simulation's error sources to see which one dominates each strategy.
+
+    Finding (synthetic): day-to-day drift of the person's tear/blood ratio dominates individual
+    calibration error; lag correction only pays off once that drift is small.
+    """
+    rows = []
+    for name, kw in SENSITIVITY_SCENARIOS.items():
+        r = compare_conversion_strategies(CohortParams(**kw))
+        rows.append({"scenario": name, "overrides": kw, "mard_pct_median": r["mard_pct_median"]})
+    return {"data_category": "synthetic_simulation", "scenarios": rows, **RESEARCH_FLAG}

@@ -4,7 +4,6 @@
 
 | ID | Area | Issue | Notes |
 |---|---|---|---|
-| B1 | biofluid sim | Lag-aware 2-point calibration does not beat plain 2-point (20 % vs 19 % median MARD). | Unclear whether the lag estimator or the simulated calibration timing is the cause. Investigate before drawing any conclusion. |
 | B2 | web | three.js chunk (OrbitControls + three) is ~570 kB minified. | Lazy-loaded only on Devices and CIELAB 3D; acceptable for now. Could tree-shake further. |
 | B3 | scanner | All imaging validation is synthetic; real phone photos untested. | Needs a small real photo set with the printed card. |
 | B4 | card | Card patch reference values are design sRGB values, not measured. | Printed cards must be measured or replaced by a certified chart for absolute colour. |
@@ -23,4 +22,5 @@
 | Aihara inverse gave negative blood values below ≈ 0.93 mg/dL tear glucose | No point estimate outside model support; test added |
 | Mobile home screen hid the "not a medical device" notice (it lived in the desktop rail) | Notice added to the Home page; e2e test checks it on mobile |
 | Segmented controls overflowed on narrow screens | Allow wrapping |
+| Lag-aware calibration looked useless in the biofluid simulation (B1) | Not a bug: ablation shows simulated day-to-day ratio drift swamps the lag error; lag correction cuts MARD 6.6 → 3.6 % without drift. Sensitivity table added (docs, web, test) |
 | Card download needed the local API | Static `apps/web/public/bst-calibration-card.svg`, kept in sync by a test |
