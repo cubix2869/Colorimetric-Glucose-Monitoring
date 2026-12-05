@@ -16,7 +16,7 @@ export default function History() {
       </div>
       <section className="panel">
         {history.length === 0 ? <div className="empty">No saved measurements.</div> : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="data">
               <thead><tr><th>Time</th><th></th><th className="num">Sample ({settings.unit})</th><th>Interval</th><th>Status</th><th>Sensor</th><th>Model</th><th>Calibration</th><th>Quality</th><th></th></tr></thead>
               <tbody>

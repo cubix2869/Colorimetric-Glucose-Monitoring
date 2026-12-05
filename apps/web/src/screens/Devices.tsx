@@ -49,7 +49,7 @@ export default function Devices() {
               {s.adapter.info.simulated && <SimTag />}
             </button>
           ))}
-          <div className="list-row" style={{ opacity: 0.7 }}>
+          <div className="list-row">
             <span className="dot" style={{ color: "var(--ink-3)" }} />
             <span><span style={{ display: "block", fontWeight: 550 }}>NFC / BLE hardware reader</span><span className="tiny muted">Interface defined; requires physical hardware. Web NFC is Android-Chrome only; iOS needs a native Core NFC build.</span></span>
             <Tag>not available</Tag>

@@ -68,7 +68,7 @@ export default function Results() {
             {Object.entries(pending.quality).map(([k, v]) => <><dt key={k + "k"}>{k.replace(/_/g, " ")}</dt><dd key={k + "v"}>{Array.isArray(v) ? (v as unknown[]).join(", ") || "none" : String(v)}</dd></>)}
           </dl>
           <h3>Nearest calibration strips</h3>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="data">
               <thead><tr><th></th><th className="num">mg/dL</th><th className="num">ΔE00</th><th>Row</th></tr></thead>
               <tbody>

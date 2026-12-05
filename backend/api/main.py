@@ -131,6 +131,8 @@ def predict(req: PredictRequest):
         return predictor.predict_from_lab(lab, req.model_id, req.level, calibrated=req.calibrated)
     except (ColourInputError, ValueError) as e:
         raise HTTPException(422, str(e)) from None
+    except predictor.UnknownModel as e:
+        raise HTTPException(404, str(e)) from None
     except predictor.ModelUnavailable as e:
         raise HTTPException(503, str(e)) from None
     except KeyError:
@@ -204,11 +206,21 @@ class HistoryIn(BaseModel):
     model_id: str | None = None
     model_version: str | None = None
     estimate_mgdl: float | None = None
-    interval_mgdl: list[float | None] | None = None
-    lab: list[float] | None = None
+    interval_mgdl: list[float | None] | None = Field(None, min_length=2, max_length=2)
+    lab: list[float] | None = Field(None, min_length=3, max_length=3)
     calibrated: bool = False
-    quality: dict = {}
+    quality: dict = Field(default_factory=dict)
     note: str | None = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def bounded(self):
+        if len(json.dumps(self.quality, default=str)) > 8000:
+            raise ValueError("quality block too large")
+        for f in ("status", "model_id", "model_version"):
+            v = getattr(self, f)
+            if v is not None and len(v) > 64:
+                raise ValueError(f"{f} too long")
+        return self
 
 
 @app.get("/api/history")
@@ -301,12 +313,14 @@ async def telemetry(ws: WebSocket, device_id: str = "lens-sim-001", seed: int = 
         await ws.close()
         return
     speed = min(max(speed, 1.0), 3600.0)
+    # Never send faster than 20 packets/s, whatever the query parameters say.
+    min_sleep = 0.05
     try:
         while True:
             pkt = sim.step()
             if pkt is not None:
                 await ws.send_json(pkt.to_json())
-            await asyncio.sleep(cfg.sample_interval_s / speed)
+            await asyncio.sleep(max(cfg.sample_interval_s / speed, min_sleep))
     except WebSocketDisconnect:
         return
 

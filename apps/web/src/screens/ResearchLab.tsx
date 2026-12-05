@@ -34,7 +34,7 @@ export default function ResearchLab() {
       </div>
       <div className="seg" role="tablist" aria-label="Research sections" style={{ flexWrap: "wrap", marginBottom: 16 }}>
         {TABS.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => go("lab", id)}>{label}</button>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => go("lab", id)}>{label}</button>
         ))}
       </div>
       {dataError ? <ErrorState error={dataError} /> : !data ? <Loading /> : (
@@ -85,7 +85,7 @@ function Overview({ d }: { d: ResearchData }) {
       <section className="panel panel-pad stack">
         <h2>Data audit findings</h2>
         {!d.audit?.length ? <p className="muted">No audit file.</p> : (
-          <div className="table-wrap"><table className="data">
+          <div className="table-wrap" tabIndex={0}><table className="data">
             <thead><tr><th>Severity</th><th>Finding</th><th>Sheet rows</th></tr></thead>
             <tbody>{d.audit.map((a) => (
               <tr key={a.code}><td><Tag kind={a.severity === "error" ? "bad" : a.severity === "warning" ? "warn" : "info"}>{a.severity}</Tag></td>
@@ -121,7 +121,7 @@ function Models({ d }: { d: ResearchData }) {
         </div>
         <p className="small muted">{comp ? `${comp.n_repeats} repeats, seed ${comp.seed}. Grouped CV holds out whole concentrations, so the model never sees the test concentration.` : ""}</p>
         {!comp ? <p className="muted">Run <span className="mono">make train</span>.</p> : (
-          <div className="table-wrap"><table className="data">
+          <div className="table-wrap" tabIndex={0}><table className="data">
             <thead><tr><th>Model</th><th>Features</th><th>Target</th><th className="num">MARD %</th><th className="num">MAE</th><th className="num">RMSE</th><th className="num">R²</th><th className="num">Within 15 %</th></tr></thead>
             <tbody>{rows.map(([name, e]) => { const m = e[cv]; return (
               <tr key={name}><td>{name}</td><td className="tiny">{e.feature_set}</td><td className="tiny">{e.target}</td>
@@ -223,7 +223,7 @@ function Dataset({ d }: { d: ResearchData }) {
           <label className="field" style={{ flex: 1 }}>Search<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Concentration, id or hex" /></label>
           <label className="field">Sort<select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="conc">Concentration</option><option value="row">Sheet row</option><option value="dE">Stored vs recomputed ΔE</option></select></label>
         </div>
-        <div className="table-wrap" style={{ maxHeight: 520 }}><table className="data">
+        <div className="table-wrap" tabIndex={0} style={{ maxHeight: 520 }}><table className="data">
           <thead><tr><th>Colour</th><th>ID</th><th className="num">Row</th><th className="num">mg/dL</th><th>Hex</th><th className="num">L*</th><th className="num">a*</th><th className="num">b*</th><th className="num">Hue °</th><th className="num">ΔE stored</th></tr></thead>
           <tbody>{rows.map((r) => { const dE = deltaE2000(r.lab, r.labStored); return (
             <tr key={r.id}><td><Swatch rgb={r.rgb} /></td><td className="mono tiny">{r.id}</td><td className="num">{r.row}</td><td className="num">{r.conc}</td><td className="mono tiny">{r.hex}</td>
@@ -378,7 +378,7 @@ function Calibration({ d }: { d: ResearchData }) {
           <>
             <p className="small muted">{String(L.assumptions)} Camera: {String(L.camera)}. Reference: {String(L.reference_card)}. Spectral upsampling check ΔE00 {f3(L.upsampling_check_dE00_mean as number)}.</p>
             <p className="small">Mean ΔE00 between the corrected strip colour and its D65 reference (lower is better; ≈1 is a just-noticeable difference).</p>
-            <div className="table-wrap"><table className="data">
+            <div className="table-wrap" tabIndex={0}><table className="data">
               <thead><tr><th>Method</th>{ills.map((i) => <th key={i} className="num">{i}</th>)}</tr></thead>
               <tbody>{methods.map((mth) => (
                 <tr key={mth}><td>{METHOD_LABEL[mth] ?? mth}</td>{ills.map((i) => { const v = L.results[i][mth]?.strip_dE00_mean; return <td key={i} className="num" style={{ color: v > 2 ? "var(--red, #c0392b)" : v < 1.2 ? "var(--teal)" : undefined }}>{f1(v)}</td>; })}</tr>
@@ -434,7 +434,7 @@ function Biofluid({ d }: { d: ResearchData }) {
           <section className="panel panel-pad stack">
             <div className="row"><h2>Conversion strategy simulation</h2><SimTag /><CategoryTag cat="synthetic_simulation" /></div>
             <p className="small muted">{sim.params.n_people} simulated people over {sim.params.days} days, between-person log-ratio SD {sim.params.log_ratio_sd_between}, lag {sim.params.lag_min_range.join("–")} min, sensor CV {sim.params.sensor_cv}. Results depend entirely on these assumptions.</p>
-            <div className="table-wrap"><table className="data">
+            <div className="table-wrap" tabIndex={0}><table className="data">
               <thead><tr><th>Strategy</th><th className="num">Median MARD %</th><th className="num">90th percentile MARD %</th></tr></thead>
               <tbody>{strategies.map(([k, l]) => <tr key={k}><td>{l}</td><td className="num">{f1(sim.mard_pct_median[k])}</td><td className="num">{f1(sim.mard_pct_p90[k])}</td></tr>)}</tbody>
             </table></div>
@@ -442,7 +442,7 @@ function Biofluid({ d }: { d: ResearchData }) {
               <>
                 <h3>Which error source dominates?</h3>
                 <p className="small muted">The same simulation with error sources switched off (median MARD %).</p>
-                <div className="table-wrap"><table className="data">
+                <div className="table-wrap" tabIndex={0}><table className="data">
                   <thead><tr><th>Scenario</th>{strategies.map(([k, l]) => <th key={k} className="num">{l}</th>)}</tr></thead>
                   <tbody>{(b.sensitivity.scenarios as { scenario: string; mard_pct_median: Record<string, number> }[]).map((r) => (
                     <tr key={r.scenario}><td>{r.scenario}</td>{strategies.map(([k]) => <td key={k} className="num">{f1(r.mard_pct_median[k])}</td>)}</tr>

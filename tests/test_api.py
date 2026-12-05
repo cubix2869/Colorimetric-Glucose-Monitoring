@@ -96,3 +96,28 @@ def test_websocket_telemetry(client):
         pkts = [ws.receive_json() for _ in range(3)]
     assert [p["seq"] for p in pkts] == [1, 2, 3]
     assert all(p["simulated"] for p in pkts)
+
+
+def test_model_id_path_traversal_refused(client):
+    for bad in ["../../etc", "..", "gox-v1-gp/../../x", "UPPER", "a" * 80]:
+        r = client.post("/api/predict", json={"hex": "#789256", "model_id": bad})
+        assert r.status_code in (404, 503), (bad, r.status_code)
+        assert r.status_code != 200
+
+
+def test_unregistered_model_is_404_when_models_exist(client):
+    r = client.post("/api/predict", json={"hex": "#789256", "model_id": "not-a-model"})
+    if client.get("/api/health").json()["models_available"]:
+        assert r.status_code == 404
+    else:
+        assert r.status_code in (404, 503)
+
+
+def test_history_payload_bounds(client):
+    big = {"x": "y" * 9000}
+    r = client.post("/api/history", json={"sensor_profile": "gox-dipstick-yellow-green-v1", "status": "quantified",
+                                          "quality": big})
+    assert r.status_code == 422
+    r = client.post("/api/history", json={"sensor_profile": "gox-dipstick-yellow-green-v1", "status": "quantified",
+                                          "lab": [1, 2, 3, 4]})
+    assert r.status_code == 422

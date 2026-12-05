@@ -2,7 +2,7 @@
 
 ## Near term (software, no new lab work)
 - Optional native shell (Expo) for iOS camera control and Core NFC.
-- Accessibility pass (screen reader labels on charts, colour-blind-safe palettes everywhere).
+- Screen-reader data tables behind each chart (axe checks pass, but charts are summarised only by labels).
 
 ## Next experiment (needs Andrew / lab time)
 1. New photos of the original strip type **with the printed card**, raw files kept: 0 (blank), 10, 25,

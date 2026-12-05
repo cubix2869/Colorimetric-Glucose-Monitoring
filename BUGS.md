@@ -24,4 +24,7 @@
 | Segmented controls overflowed on narrow screens | Allow wrapping |
 | Lag-aware calibration looked useless in the biofluid simulation (B1) | Not a bug: ablation shows simulated day-to-day ratio drift swamps the lag error; lag correction cuts MARD 6.6 → 3.6 % without drift. Sensitivity table added (docs, web, test) |
 | Scanner failure modes found by the robustness benchmark (occluded corner, cast-dependent paper check, resolution-dependent blur gate, partial glare) | See EXPERIMENTS E9 |
+| `model_id` reached the model loader unchecked (path traversal to a pickle) | Registry allow-list + id pattern; 404 for unknown ids; tests |
+| Unbounded history `quality` payload; no telemetry rate floor | Size limits; ≥ 50 ms between packets |
+| Text contrast below WCAG AA (muted text, amber/teal tags), tabs with invalid `aria-pressed`, scrollable tables not keyboard-focusable | Palette darkened/lightened per theme, ARIA fixed, `tabIndex=0`; axe-core e2e checks in light and dark themes |
 | Card download needed the local API | Static `apps/web/public/bst-calibration-card.svg`, kept in sync by a test |

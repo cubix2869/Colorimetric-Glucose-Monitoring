@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import pickle
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -28,6 +29,10 @@ class ModelUnavailable(RuntimeError):
     pass
 
 
+class UnknownModel(ModelUnavailable):
+    """Requested model id is not registered."""
+
+
 def mgdl_to_mmol(v: float) -> float:
     return v / MGDL_PER_MMOL
 
@@ -39,8 +44,18 @@ class LoadedModel:
     model: object
 
 
+_MODEL_ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+
+
 @lru_cache(maxsize=8)
 def _load(model_id: str, models_dir: str) -> LoadedModel:
+    # Model files are pickles: only ever load ids that are listed in the registry, never a path
+    # built from arbitrary user input (path traversal -> loading an attacker's pickle).
+    if not _MODEL_ID_RE.fullmatch(model_id or ""):
+        raise UnknownModel("invalid model id")
+    reg_ids = {m["model_id"] for m in registry(Path(models_dir))["models"]}
+    if model_id not in reg_ids:
+        raise UnknownModel(f"Model {model_id} is not in the registry")
     d = Path(models_dir) / model_id
     if not (d / "model.joblib").exists():
         raise ModelUnavailable(f"Model {model_id} not found in {models_dir}; run `make train`")

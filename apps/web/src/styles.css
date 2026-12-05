@@ -6,16 +6,16 @@
   --navy-700: #22364f;
   --ink: #0f1b2d;
   --ink-2: #44546a;
-  --ink-3: #6b7a8f;
+  --ink-3: #56657a;
   --bg: #f4f6f8;
   --surface: #ffffff;
   --surface-2: #eef1f4;
   --line: #dde3ea;
-  --teal: #2c7a76;
+  --teal: #22655f;
   --teal-soft: #d9ece9;
   --blue: #3566a0;
   --blue-soft: #dfe8f4;
-  --amber: #a46a12;
+  --amber: #865708;
   --amber-soft: #f6ead4;
   --red: #b23b3b;
   --red-soft: #f6dddd;
@@ -31,7 +31,7 @@
 [data-theme="dark"] {
   --ink: #e7edf4;
   --ink-2: #a9b6c6;
-  --ink-3: #7f8da0;
+  --ink-3: #8d9bb0;
   --bg: #0b1422;
   --surface: #121f33;
   --surface-2: #182a42;
@@ -153,7 +153,7 @@ main { min-width: 0; }
 .btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; max-width: 100%; background: var(--surface); }
 .seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); }
-.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--surface-2); color: var(--ink); font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--ink-2); }
 .field input, .field select { height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
 .field input[type="range"] { padding: 0; height: 20px; }
