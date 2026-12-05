@@ -58,11 +58,26 @@
 - **Literature:** 3 more entries (18 total), including a published phone-dipstick detection limit
   of ≈ 2 mg/dL that makes the blank-strip experiment more worthwhile.
 
+## Third round
+
+- **Interval check by concentration band:** the default model's 90 % intervals held for only 75 % of
+  strips below 250 mg/dL (16 strips) and 97 % above 2000. Model cards now store per-band coverage,
+  and predictions in an under-covered band show a warning (server and browser). A binned conformal
+  method was tried and did not help. More low-concentration strips are the fix. (EXPERIMENTS E10)
+- **Next-experiment protocol:** `docs/research/next_experiment_protocol.md` covers solutions, blanks,
+  photo procedure, a CSV template and an analysis plan fixed in advance.
+- **Telemetry robustness:**
+  - A device restart (sequence counter reset) is no longer rejected as thousands of duplicates.
+  - Memory is bounded.
+  - A pending reconnect no longer fires after you press Disconnect.
+- **Every chart has a "Data table" toggle** for screen readers and number-checking.
+- **The mobile Devices screen** no longer squeezes its controls into a narrow column.
+
 ## Test status (all green)
 
-- pytest: 114 passed with the original files present (a clean checkout skips the data-dependent ones).
-- vitest: 8 passed (4 skip without generated data).
-- Playwright: 34 passed (desktop and mobile, including 24 axe accessibility checks).
+- pytest: 118 passed with the original files present (a clean checkout skips the data-dependent ones).
+- vitest: 16 passed (some skip without generated data).
+- Playwright: 36 passed (desktop and mobile, including 24 axe accessibility checks).
 - ruff: clean.
 
 ## Broken / not done
