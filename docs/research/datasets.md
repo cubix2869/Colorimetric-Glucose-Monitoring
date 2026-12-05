@@ -37,10 +37,23 @@ summary statistics, and the biofluid cohort is a simulation.
 
 ## Adding a dataset
 
-1. Put raw files in `data/external/raw/<name>/` (gitignored) with a `SOURCE.md`: citation, URL, licence,
-   date retrieved, SHA-256.
-2. Write a loader that outputs the standard columns (`sample_id, glucose_mgdl, R, G, B, L, a, b,
-   data_category, sensor_profile, device`), and never mixes sensor chemistries in one profile.
-3. Add an audit section and tests (`tests/`), then register a new sensor profile or model version;
-   never overwrite an existing model card.
-4. Digitized values: record the figure, the tool used and the estimated reading error.
+Use the ingestion tool, which standardises columns, tags the data category, records provenance and
+audits the data:
+
+```bash
+python -m ml.preprocessing.ingest_external my_strips.csv --name lot2-pixel7 \
+    --category original_experimental --sensor-profile gox-dipstick-yellow-green-v1 \
+    --unit mg/dL --source "Song 2027, second strip lot" --licence private --evaluate
+```
+
+- Input: one row per strip with a glucose column and one colour representation (`R,G,B`, `hex` or
+  `L,a,b`); optional `sample_id`, `batch`, `device`. Include a `batch` column: without it grouped
+  validation by batch is impossible (the main weakness of the 2026 data).
+- Output (gitignored): `data/processed/datasets/<name>/strips.csv`, `provenance.json` (source, licence,
+  URL, SHA-256 of the input), `audit.json` (rejected rows, duplicate colours, concentration coverage,
+  blanks, hue-vs-concentration ordering, nearest-neighbour spacing) and, with `--evaluate`,
+  `evaluation.json`: how the registered models for that sensor profile perform on the new data
+  without refitting — the first real external validation.
+- A different chemistry (e.g. TMB) must use its own sensor profile; models are never applied across
+  profiles. Digitized values: record the figure and the estimated reading error in `--source`.
+- Raw files go in `data/external/raw/<name>/` (gitignored) with a `SOURCE.md`.

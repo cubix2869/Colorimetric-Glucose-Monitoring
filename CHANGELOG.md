@@ -15,5 +15,10 @@
 - React web app: scan, results, history, trends, devices (simulated telemetry, lens digital twin), research lab, settings.
 - Research documentation, literature database, regulatory/privacy notes, CI.
 
+- Dataset ingestion CLI (`ml.preprocessing.ingest_external`) with provenance, audit and cross-dataset evaluation.
+- Scanner robustness benchmark (`make bench`) and occlusion/blur/glare hardening.
+- Biofluid error-source sensitivity analysis.
+- Static calibration card download in the web app.
+
 ### Fixed
 - See `BUGS.md` → "Fixed during the build".
