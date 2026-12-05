@@ -204,7 +204,7 @@ export function predict(
     isBloodGlucose: false as const,
   };
   if (domain.status === "out_of_domain") {
-    return { ...base, status: "not_quantifiable", estimateMgdl: null, intervalMgdl: null, reason: "Colour outside the model's applicability domain" };
+    return { ...base, status: "not_quantifiable", estimateMgdl: null, intervalMgdl: null, reason: "This colour doesn't match any test strip we know, so we can't give a number. Check the box is on the coloured square and the light is even." };
   }
   const q = card.conformal_quantiles[String(level)];
   if (q === undefined) throw new Error(`Unsupported interval level ${level}`);
@@ -215,10 +215,10 @@ export function predict(
   const hi = 10 ** (mu + half);
   const [vlo, vhi] = card.validated_range_mgdl;
   if (est < vlo) {
-    return { ...base, status: "below_range", estimateMgdl: null, intervalMgdl: [null, vlo], reason: `Below the lowest calibrated concentration (${vlo} mg/dL); cannot be reliably quantified` };
+    return { ...base, status: "below_range", estimateMgdl: null, intervalMgdl: [null, vlo], reason: `The glucose is lower than this strip can measure (below ${vlo} mg/dL).` };
   }
   if (est > vhi) {
-    return { ...base, status: "above_range", estimateMgdl: null, intervalMgdl: [vhi, null], reason: `Above ${vhi} mg/dL; the strip response is saturating` };
+    return { ...base, status: "above_range", estimateMgdl: null, intervalMgdl: [vhi, null], reason: `The glucose is higher than this strip can measure (above ${vhi} mg/dL).` };
   }
   let status: PredictionStatus = domain.status === "in_domain" ? "quantified" : "quantified_low_confidence";
   if (domain.status === "sparse") base.warnings.push("Sparse calibration region: the interval may be optimistic");
@@ -233,10 +233,10 @@ export function predict(
 }
 
 export const STATUS_LABEL: Record<PredictionStatus, string> = {
-  quantified: "Within calibrated range",
-  quantified_low_confidence: "Low confidence",
-  quantified_uncalibrated: "Uncalibrated estimate",
-  below_range: "Below calibrated range",
-  above_range: "Above calibrated range",
-  not_quantifiable: "Cannot be quantified",
+  quantified: "Reliable reading",
+  quantified_low_confidence: "Rough reading",
+  quantified_uncalibrated: "Rough reading (no colour card)",
+  below_range: "Too low to measure",
+  above_range: "Too high to measure",
+  not_quantifiable: "Can't read this colour",
 };

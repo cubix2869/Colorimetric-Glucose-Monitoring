@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useApp } from "../App";
 import { formatGlucose, rgbToHex } from "../engine/colour";
 import { store } from "../engine/store";
@@ -9,7 +9,7 @@ export default function Results() {
   const [saved, setSaved] = useState(false);
   if (!pending) {
     return (
-      <div className="page"><div className="panel empty">No result to show. <button className="btn btn-sm" onClick={() => go("scan")}>Start a scan</button></div></div>
+      <div className="page"><div className="panel empty">No result yet. <button className="btn" onClick={() => go("scan")}>Scan a strip</button></div></div>
     );
   }
   const p = pending.prediction;
@@ -17,69 +17,75 @@ export default function Results() {
   const range = (card?.validated_range_mgdl ?? [62.5, 3500]) as [number, number];
   const u = settings.unit;
   const nearest = p.domain.nearest.slice(0, 5).map((n) => ({ ...n, row: data?.dataset.rows[n.index] }));
+  const iv = p.intervalMgdl && p.intervalMgdl[0] !== null && p.intervalMgdl[1] !== null ? p.intervalMgdl as [number, number] : null;
+  const calibrated = pending.analysis === "server-calibrated";
   return (
-    <div className="page fade-in">
+    <div className="page narrow fade-in">
       <div className="page-head">
-        <div><h1>Result</h1><p>{new Date(pending.createdAt).toLocaleString()} · {pending.source} · {pending.analysis === "server-calibrated" ? "reference-card calibrated" : "on-device, uncalibrated"}</p></div>
-        <div className="row">
-          <button className="btn" onClick={() => { setPending(null); go("scan"); }}>Discard</button>
-          <button className="btn btn-primary" disabled={saved} onClick={() => { store.add(pending); refreshHistory(); setSaved(true); }}>{saved ? "Saved" : "Save to history"}</button>
-        </div>
+        <div><h1>Your result</h1><p>{new Date(pending.createdAt).toLocaleString()}</p></div>
       </div>
-      <div className="grid g2">
-        <section className="panel panel-pad stack" aria-labelledby="h-est">
-          <div className="spread"><h3 id="h-est">Sample glucose concentration</h3><StatusTag p={p} /></div>
-          {p.estimateMgdl !== null ? (
-            <div data-testid="estimate"><span className="readout">{formatGlucose(p.estimateMgdl, u)}</span><span className="readout-unit">{u}</span></div>
-          ) : (
-            <div className="readout" style={{ fontSize: 30 }} data-testid="estimate">Not quantified</div>
-          )}
-          {p.intervalMgdl && p.intervalMgdl[0] !== null && p.intervalMgdl[1] !== null && (
-            <p className="small">{Math.round(p.level * 100)}% prediction interval: <strong>{formatGlucose(p.intervalMgdl[0], u)}–{formatGlucose(p.intervalMgdl[1], u)} {u}</strong></p>
-          )}
-          {p.reason && <p className="small" style={{ color: "var(--red)" }}>{p.reason}</p>}
-          <IntervalBar p={p} range={range} unit={u} />
-          <div className="notice small">This is the glucose concentration of the liquid applied to the strip, under the original calibration conditions. It is not a blood glucose value.</div>
-          {p.warnings.map((w) => <div key={w} className="notice notice-warn small">{w}</div>)}
-          {p.domain.reasons.map((w) => <div key={w} className="notice small">{w}</div>)}
-          <dl className="kv small">
-            <dt>Sensor profile</dt><dd>{pending.sensorProfile}</dd>
-            <dt>Model</dt><dd className="mono">{p.modelId} v{p.modelVersion}</dd>
-            <dt>Validated range</dt><dd>{formatGlucose(range[0], u)}–{formatGlucose(range[1], u)} {u}</dd>
-            <dt>Calibration</dt><dd>{pending.analysis === "server-calibrated" ? <Tag kind="ok">Reference card</Tag> : <Tag kind="warn">None (camera sRGB)</Tag>}</dd>
-            <dt>Reaction time</dt><dd>{pending.reactionSeconds !== null ? `${pending.reactionSeconds} s` : "not recorded"}</dd>
-            <dt>Applicability</dt><dd>{p.domain.status.replace(/_/g, " ")} (nearest strip ΔE00 {p.domain.nearestDE.toFixed(2)})</dd>
-          </dl>
-        </section>
-        <section className="panel panel-pad stack" aria-labelledby="h-region">
-          <h3 id="h-region">Analysed region</h3>
-          <div className="row" style={{ alignItems: "flex-start", gap: 16 }}>
-            {pendingCrop ? <img src={pendingCrop} alt="Analysed pad region; dashed box marks the eroded area used for colour" style={{ width: 180, borderRadius: 8, border: "1px solid var(--line)", imageRendering: "pixelated" }} /> : <Swatch rgb={pending.rgb} size="lg" />}
+      <section className="panel panel-pad stack result-card" aria-labelledby="h-est">
+        <div className="spread"><h2 id="h-est">Glucose in the test liquid</h2><StatusTag p={p} /></div>
+        {p.estimateMgdl !== null ? (
+          <div data-testid="estimate"><span className="readout">{formatGlucose(p.estimateMgdl, u)}</span><span className="readout-unit">{u}</span></div>
+        ) : (
+          <div className="readout" style={{ fontSize: 34 }} data-testid="estimate">No number</div>
+        )}
+        {iv && <p className="lead">Most likely between <strong>{formatGlucose(iv[0], u)}</strong> and <strong>{formatGlucose(iv[1], u)} {u}</strong>.</p>}
+        {p.reason && <p className="lead" style={{ color: "var(--red)" }}>{p.reason}</p>}
+        <IntervalBar p={p} range={range} unit={u} />
+        <div className="notice"><strong>This is not your blood sugar.</strong><span>It is the glucose in the liquid you put on the strip.</span></div>
+        {!calibrated && p.estimateMgdl !== null && <p className="small muted">For a more exact reading, photograph the strip next to the printed colour card and use "Read with colour card".</p>}
+        <div className="row">
+          <button className="btn btn-primary" disabled={saved} onClick={() => { store.add(pending); refreshHistory(); setSaved(true); }}>{saved ? "Saved" : "Save result"}</button>
+          <button className="btn" onClick={() => { setPending(null); go("scan"); }}>Scan another strip</button>
+          {saved && <button className="btn btn-quiet" onClick={() => go("history")}>See my results</button>}
+        </div>
+      </section>
+      <details className="details panel panel-pad" style={{ marginTop: 16 }}>
+        <summary>Technical details</summary>
+        <div className="grid g2" style={{ marginTop: 14 }}>
+          <div className="stack">
+            {p.warnings.map((w) => <div key={w} className="notice notice-warn small">{w}</div>)}
+            {p.domain.reasons.map((w) => <div key={w} className="notice small">{w}</div>)}
             <dl className="kv small">
-              <dt>RGB</dt><dd>{pending.rgb.map((v) => Math.round(v)).join(", ")}</dd>
-              <dt>HEX</dt><dd className="mono">{rgbToHex(pending.rgb)}</dd>
-              <dt>L*a*b*</dt><dd>{p.lab.map((v) => v.toFixed(2)).join(", ")}</dd>
-              <dt>Chroma</dt><dd>{p.lch[1].toFixed(2)}</dd>
-              <dt>Hue angle</dt><dd>{p.lch[2].toFixed(1)}°</dd>
+              <dt>Sensor profile</dt><dd>{pending.sensorProfile}</dd>
+              <dt>Model</dt><dd className="mono">{p.modelId} v{p.modelVersion}</dd>
+              <dt>Tested range</dt><dd>{formatGlucose(range[0], u)}–{formatGlucose(range[1], u)} {u}</dd>
+              <dt>Interval</dt><dd>{Math.round(p.level * 100)}% prediction interval</dd>
+              <dt>Calibration</dt><dd>{calibrated ? <Tag kind="ok">Reference card</Tag> : <Tag kind="warn">None (camera sRGB)</Tag>}</dd>
+              <dt>Reaction time</dt><dd>{pending.reactionSeconds !== null ? `${pending.reactionSeconds} s` : "not recorded"}</dd>
+              <dt>Applicability</dt><dd>{p.domain.status.replace(/_/g, " ")} (nearest strip ΔE00 {p.domain.nearestDE.toFixed(2)})</dd>
+              <dt>Source</dt><dd>{pending.source}</dd>
             </dl>
           </div>
-          <h3>Capture quality</h3>
-          <dl className="kv small">
-            {Object.entries(pending.quality).map(([k, v]) => <><dt key={k + "k"}>{k.replace(/_/g, " ")}</dt><dd key={k + "v"}>{Array.isArray(v) ? (v as unknown[]).join(", ") || "none" : String(v)}</dd></>)}
-          </dl>
-          <h3>Nearest calibration strips</h3>
-          <div className="table-wrap" tabIndex={0}>
-            <table className="data">
-              <thead><tr><th></th><th className="num">mg/dL</th><th className="num">ΔE00</th><th>Row</th></tr></thead>
-              <tbody>
-                {nearest.map((n) => n.row && (
-                  <tr key={n.index}><td><Swatch rgb={n.row.rgb} /></td><td className="num">{n.row.conc}</td><td className="num">{n.dE.toFixed(2)}</td><td className="muted">{n.row.id}</td></tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="stack">
+            <div className="row" style={{ alignItems: "flex-start", gap: 16 }}>
+              {pendingCrop ? <img src={pendingCrop} alt="Analysed pad region; dashed box marks the area used for colour" style={{ width: 150, borderRadius: 6, border: "1px solid var(--line)", imageRendering: "pixelated" }} /> : <Swatch rgb={pending.rgb} size="lg" />}
+              <dl className="kv small">
+                <dt>RGB</dt><dd>{pending.rgb.map((v) => Math.round(v)).join(", ")}</dd>
+                <dt>HEX</dt><dd className="mono">{rgbToHex(pending.rgb)}</dd>
+                <dt>L*a*b*</dt><dd>{p.lab.map((v) => v.toFixed(2)).join(", ")}</dd>
+                <dt>Chroma / hue</dt><dd>{p.lch[1].toFixed(2)} / {p.lch[2].toFixed(1)}°</dd>
+              </dl>
+            </div>
+            <dl className="kv small">
+              {Object.entries(pending.quality).map(([k, v]) => <Fragment key={k}><dt>{k.replace(/_/g, " ")}</dt><dd>{Array.isArray(v) ? (v as unknown[]).join(", ") || "none" : String(v)}</dd></Fragment>)}
+            </dl>
+            <div className="table-wrap" tabIndex={0}>
+              <table className="data">
+                <caption className="sr-only">Most similar calibration strips</caption>
+                <thead><tr><th>Similar strip</th><th className="num">mg/dL</th><th className="num">ΔE00</th><th>Row</th></tr></thead>
+                <tbody>
+                  {nearest.map((n) => n.row && (
+                    <tr key={n.index}><td><Swatch rgb={n.row.rgb} /></td><td className="num">{n.row.conc}</td><td className="num">{n.dE.toFixed(2)}</td><td className="muted">{n.row.id}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }

@@ -1,78 +1,44 @@
-import { useSyncExternalStore } from "react";
 import { useApp } from "../App";
 import { formatGlucose } from "../engine/colour";
-import { ErrorState, Metric, SimTag, StatusTag, Swatch, Tag } from "../ui/components";
+import { ErrorState, StatusTag, Swatch } from "../ui/components";
 
 export default function Home() {
-  const { go, history, data, dataError, settings, hub } = useApp();
-  useSyncExternalStore((cb) => hub.subscribe(cb), () => hub.version);
+  const { go, history, data, dataError, settings } = useApp();
   const recent = history.slice(0, 4);
   const model = data?.models[settings.modelId] ?? (data ? Object.values(data.models)[0] : undefined);
   const v = model?.card.validation;
   return (
-    <div className="page fade-in">
+    <div className="page narrow fade-in">
       <div className="page-head">
         <div>
-          <h1>Overview</h1>
-          <p>Measure the glucose in a test solution from a photo of a reacted strip.</p>
+          <h1>Check a glucose test strip</h1>
+          <p>Take a photo of a used strip and the app reads its colour.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => go("scan")}>New scan</button>
       </div>
-      <div className="notice notice-warn" role="note"><strong>Research prototype.</strong><span>Not a medical device. Reads test-solution glucose, not blood glucose.</span></div>
+      <div className="notice notice-warn" role="note"><strong>For research only.</strong><span>This is not a medical device and does not measure blood sugar.</span></div>
       {dataError ? <ErrorState error={dataError} /> : null}
-      <div className="grid g3">
-        <section className="panel panel-pad stack" aria-labelledby="h-model">
-          <div className="spread"><h3 id="h-model">Active calibration model</h3>{model && <Tag kind="info">v{model.card.version}</Tag>}</div>
-          {model && v ? (
-            <>
-              <div className="mono small">{model.card.model_id}</div>
-              <div className="grid g2">
-                <Metric label="Mean abs. relative error" value={v.mard_pct.toFixed(1)} unit="%" />
-                <Metric label="90% interval coverage" value={(100 * v.interval_coverage["0.9"]).toFixed(0)} unit="%" />
-              </div>
-              <p className="small muted">
-                Tested on concentrations it never saw · {String((model.card.training_data as { n: number }).n)} strips ·
-                {" "}{model.card.validated_range_mgdl[0]}–{model.card.validated_range_mgdl[1]} mg/dL
-              </p>
-            </>
-          ) : <p className="muted small">Model not loaded.</p>}
-        </section>
-        <section className="panel panel-pad stack" aria-labelledby="h-sens">
-          <h3 id="h-sens">Sensors</h3>
-          {[...hub.slots.values()].map((s) => (
-            <div key={s.adapter.info.id} className="spread small" style={{ flexWrap: "nowrap", gap: 8 }}>
-              <span style={{ minWidth: 0 }}>{s.adapter.info.name}</span>
-              <span className="row" style={{ flexWrap: "nowrap", flexShrink: 0, gap: 4 }}>
-                {s.adapter.info.simulated && <SimTag />}
-                <Tag kind={s.state === "connected" ? "ok" : s.state === "disconnected" ? "" : "warn"}>{s.state}</Tag>
-              </span>
-            </div>
-          ))}
-          <p className="small muted">Simulators only. No real hardware yet.</p>
-          <button className="btn btn-sm" onClick={() => go("devices")}>Open devices</button>
-        </section>
-        <section className="panel panel-pad stack" aria-labelledby="h-scope">
-          <h3 id="h-scope">Scope</h3>
-          <ul className="small" style={{ margin: 0, paddingLeft: 18, color: "var(--ink-2)" }}>
-            <li>Original GOx strips, 62.5–3,500 mg/dL.</li>
-            <li>Tear and sweat glucose (~1–10 mg/dL) is below this range.</li>
-            <li>Blood conversion is research-only.</li>
-            <li>No diagnosis or treatment guidance.</li>
-          </ul>
-        </section>
-      </div>
+      <section className="panel panel-pad stack start-card" aria-labelledby="h-start">
+        <h2 id="h-start">How it works</h2>
+        <ol className="plain-steps">
+          <li>Put a drop of the liquid on the strip.</li>
+          <li>Wait 3 minutes. The app has a timer.</li>
+          <li>Take a photo. The result appears straight away.</li>
+        </ol>
+        <div><button className="btn btn-primary btn-lg" onClick={() => go("scan")}>Scan a strip</button></div>
+        {v && <p className="small muted">In lab tests the reading was off by about {v.mard_pct.toFixed(0)}% on average.</p>}
+      </section>
       <section className="panel" style={{ marginTop: 16 }} aria-labelledby="h-recent">
-        <div className="panel-head"><h2 id="h-recent">Recent scans</h2><button className="btn btn-sm btn-quiet" onClick={() => go("history")}>All history</button></div>
+        <div className="panel-head"><h2 id="h-recent">Recent results</h2>{recent.length > 0 && <button className="btn btn-sm btn-quiet" onClick={() => go("history")}>See all</button>}</div>
         {recent.length === 0 ? (
-          <div className="empty">No scans yet.</div>
+          <div className="empty">No results yet. Your saved results will show here.</div>
         ) : recent.map((m) => (
           <div key={m.id} className="list-row">
             <Swatch rgb={m.rgb} />
             <div>
-              <div className="row"><strong>{m.prediction.estimateMgdl !== null ? `${formatGlucose(m.prediction.estimateMgdl, settings.unit)} ${settings.unit}` : "—"}</strong><StatusTag p={m.prediction} /></div>
-              <div className="tiny muted">{new Date(m.createdAt).toLocaleString()} · {m.prediction.modelId} · {m.analysis === "server-calibrated" ? "card-calibrated" : "uncalibrated"}</div>
+              <div className="row"><strong>{m.prediction.estimateMgdl !== null ? `${formatGlucose(m.prediction.estimateMgdl, settings.unit)} ${settings.unit}` : "No number"}</strong><StatusTag p={m.prediction} /></div>
+              <div className="small muted">{new Date(m.createdAt).toLocaleString()}</div>
             </div>
-            <span className="tiny muted">sample</span>
+            <span />
           </div>
         ))}
       </section>

@@ -20,11 +20,23 @@ from typing import Literal
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import (
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
 
+from backend.api.security import BodySizeLimit, RateLimiter, SecurityHeaders, enforce
 from backend.api.storage import Store
 from backend.inference import predictor
 from backend.inference.sensor_profiles import PROFILES
@@ -36,18 +48,27 @@ from vision.detection.card import card_svg
 from vision.detection.card_profile import default_profile
 from vision.pipeline import MAX_BYTES, analyse
 
+# Hosted (public) deployments: no server-side history (anyone could read or delete a shared store, and
+# measurements are personal data), no interactive docs, and tighter limits. History stays in the browser.
+PUBLIC_MODE = os.environ.get("BST_PUBLIC_MODE", "0") == "1"
 app = FastAPI(title="Blood, Sweat & Tears 2.0 research API", version="2.0.0a1",
-              description="Research prototype. Not a medical device. No diagnosis or treatment guidance.")
+              description="Research prototype. Not a medical device. No diagnosis or treatment guidance.",
+              docs_url=None if PUBLIC_MODE else "/docs", redoc_url=None,
+              openapi_url=None if PUBLIC_MODE else "/openapi.json")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.environ.get("BST_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","),
+    allow_origins=[o.strip().rstrip("/") for o in os.environ.get(
+        "BST_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()],
     allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type"],
 )
+app.add_middleware(SecurityHeaders)
+app.add_middleware(BodySizeLimit)
+ANALYZE_LIMIT = RateLimiter(rate=10, per=60)    # photo analyses per client per minute
+PREDICT_LIMIT = RateLimiter(rate=120, per=60)
+WS_MAX_TOTAL, WS_MAX_PER_CLIENT, WS_MAX_SECONDS = 50, 3, 30 * 60
+_ws_clients: dict[str, int] = {}
 _store: Store | None = None
-# Hosted (public) deployments: no server-side history. Anyone could read or delete a shared store,
-# and measurements are personal data. History then lives only in the browser (the app's default).
-PUBLIC_MODE = os.environ.get("BST_PUBLIC_MODE", "0") == "1"
 
 
 def _no_public_history() -> None:
@@ -130,7 +151,8 @@ class PredictRequest(BaseModel):
 
 
 @app.post("/api/predict")
-def predict(req: PredictRequest):
+def predict(req: PredictRequest, request: Request):
+    enforce(PREDICT_LIMIT, request)
     try:
         if req.hex is not None:
             lab = rgb8_to_lab(parse_hex(req.hex))
@@ -160,6 +182,7 @@ def _png_b64(rgb: np.ndarray | None, max_w: int = 720) -> str | None:
 
 @app.post("/api/analyze")
 async def analyze(
+    request: Request,
     image: UploadFile = File(...),
     consent: bool = Form(False),
     roi: str | None = Form(None, description="x,y,w,h as fractions of the image"),
@@ -168,6 +191,7 @@ async def analyze(
     sensor_profile: str = Form("gox-dipstick-yellow-green-v1"),
     save: bool = Form(False),
 ):
+    enforce(ANALYZE_LIMIT, request)
     if not consent:
         raise HTTPException(400, "Explicit consent is required before a photo is uploaded for analysis")
     if sensor_profile not in PROFILES:
@@ -183,7 +207,9 @@ async def analyze(
             assert len(roi_t) == 4
         except Exception:
             raise HTTPException(422, "roi must be 'x,y,w,h' fractions") from None
-    res = analyse(data, roi=roi_t, reaction_seconds=reaction_seconds, reaction_window=prof.reaction_window_seconds)
+    # CPU-bound: run off the event loop so one large photo cannot stall every other request.
+    res = await run_in_threadpool(analyse, data, roi=roi_t, reaction_seconds=reaction_seconds,
+                                  reaction_window=prof.reaction_window_seconds)
     body = res.to_dict()
     pad_preview = None
     if res.rectified_preview is not None and res.pad_bbox_rectified is not None:
@@ -316,6 +342,23 @@ def devices():
 @app.websocket("/ws/telemetry")
 async def telemetry(ws: WebSocket, device_id: str = "lens-sim-001", seed: int = 42, speed: float = 60.0,
                     interval_s: float = 60.0, dropout: float = 0.03):
+    who = ws.client.host if ws.client else "unknown"
+    if sum(_ws_clients.values()) >= WS_MAX_TOTAL or _ws_clients.get(who, 0) >= WS_MAX_PER_CLIENT:
+        await ws.close(code=1013)  # try again later
+        return
+    _ws_clients[who] = _ws_clients.get(who, 0) + 1
+    try:
+        await _telemetry(ws, device_id, seed, speed, interval_s, dropout)
+    finally:
+        _ws_clients[who] -= 1
+        if _ws_clients[who] <= 0:
+            _ws_clients.pop(who, None)
+
+
+async def _telemetry(ws: WebSocket, device_id: str, seed: int, speed: float, interval_s: float, dropout: float):
+    if not (len(device_id) <= 64 and device_id.replace("-", "").replace("_", "").isalnum()):
+        await ws.close(code=1008)
+        return
     await ws.accept()
     sensor = "sweat_patch_glucose" if device_id.startswith("patch") else "contact_lens_tear_glucose"
     try:
@@ -329,12 +372,14 @@ async def telemetry(ws: WebSocket, device_id: str = "lens-sim-001", seed: int = 
     speed = min(max(speed, 1.0), 3600.0)
     # Never send faster than 20 packets/s, whatever the query parameters say.
     min_sleep = 0.05
+    started = asyncio.get_running_loop().time()
     try:
-        while True:
+        while asyncio.get_running_loop().time() - started < WS_MAX_SECONDS:
             pkt = sim.step()
             if pkt is not None:
                 await ws.send_json(pkt.to_json())
             await asyncio.sleep(max(cfg.sample_interval_s / speed, min_sleep))
+        await ws.close(code=1000)
     except WebSocketDisconnect:
         return
 

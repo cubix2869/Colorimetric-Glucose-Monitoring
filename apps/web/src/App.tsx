@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useState, type ReactNode, Fragment } from "react";
 import { loadResearchData, type ResearchData } from "./engine/data";
 import { store, type Measurement, type Settings } from "./engine/store";
 import { TelemetryHub } from "./engine/hub";
@@ -41,12 +41,12 @@ export const useApp = () => {
 
 const NAV: { id: Route; label: string; icon: () => ReactNode; mobile: boolean }[] = [
   { id: "home", label: "Home", icon: Icon.home, mobile: true },
-  { id: "scan", label: "Scan", icon: Icon.scan, mobile: true },
-  { id: "history", label: "History", icon: Icon.history, mobile: true },
-  { id: "trends", label: "Trends", icon: Icon.trends, mobile: false },
-  { id: "devices", label: "Devices", icon: Icon.devices, mobile: true },
-  { id: "lab", label: "Research Lab", icon: Icon.lab, mobile: true },
-  { id: "settings", label: "Settings", icon: Icon.settings, mobile: false },
+  { id: "scan", label: "Scan a strip", icon: Icon.scan, mobile: true },
+  { id: "history", label: "My results", icon: Icon.history, mobile: true },
+  { id: "settings", label: "Settings", icon: Icon.settings, mobile: true },
+  { id: "trends", label: "Charts", icon: Icon.trends, mobile: false },
+  { id: "devices", label: "Test wearables", icon: Icon.devices, mobile: false },
+  { id: "lab", label: "Research", icon: Icon.lab, mobile: true },
 ];
 
 function parseHash(): [Route, string] {
@@ -82,6 +82,7 @@ export default function App() {
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, [settings.theme]);
+  useEffect(() => { document.documentElement.dataset.text = settings.textSize ?? "normal"; }, [settings.textSize]);
 
   const ctx: Ctx = {
     route, sub,
@@ -118,11 +119,14 @@ export default function App() {
             <div><div className="brand-name">Blood, Sweat &amp; Tears</div><div className="brand-sub">Glucose research platform</div></div>
           </div>
           {NAV.map((n) => (
-            <button key={n.id} className="nav-item" aria-current={navActive === n.id ? "page" : undefined} onClick={() => ctx.go(n.id)}>
-              <n.icon />{n.label}
-            </button>
+            <Fragment key={n.id}>
+              {n.id === "trends" && <div className="rail-label">For researchers</div>}
+              <button className="nav-item" aria-current={navActive === n.id ? "page" : undefined} onClick={() => ctx.go(n.id)}>
+                <n.icon />{n.label}
+              </button>
+            </Fragment>
           ))}
-          <div className="rail-foot">Research prototype, not a medical device. Measures test-solution glucose, not blood glucose.</div>
+          <div className="rail-foot">Research prototype. Not a medical device.</div>
         </nav>
         <main>
           <Suspense fallback={<div className="page"><Loading what="screen" /></div>}>{screen}</Suspense>
@@ -130,7 +134,7 @@ export default function App() {
         <nav className="tabbar" aria-label="Primary mobile">
           {NAV.filter((n) => n.mobile).map((n) => (
             <button key={n.id} className="nav-item" aria-current={navActive === n.id ? "page" : undefined} onClick={() => ctx.go(n.id)}>
-              <n.icon /><span>{n.id === "lab" ? "Lab" : n.label}</span>
+              <n.icon /><span>{n.id === "scan" ? "Scan" : n.id === "history" ? "Results" : n.label}</span>
             </button>
           ))}
         </nav>

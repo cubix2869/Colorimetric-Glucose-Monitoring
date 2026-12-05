@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../App";
 import { frameQuality, locatePad, StabilityTracker, type FrameQuality, type PadMeasurement } from "../engine/frame";
 import { predict, type Prediction } from "../engine/model";
-import { uid, type Measurement } from "../engine/store";
+import { apiBaseOf, uid, type Measurement } from "../engine/store";
 import type { Vec3 } from "../engine/colour";
-import { ErrorState, Loading, Tag } from "../ui/components";
+import { ErrorState, Loading } from "../ui/components";
 
 type CamState = "idle" | "requesting" | "active" | "denied" | "unavailable" | "error";
 const GUIDE = { x: 0.2, y: 0.3, w: 0.6, h: 0.4 };
@@ -153,7 +153,7 @@ export default function Scan() {
     fd.append("model_id", settings.modelId);
     setBusy(true); setMsg(""); setServerFailed(false);
     try {
-      const r = await fetch(`${settings.apiBase}/api/analyze`, { method: "POST", body: fd });
+      const r = await fetch(`${apiBaseOf(settings)}/api/analyze`, { method: "POST", body: fd });
       if (!r.ok) throw new Error(`Server responded ${r.status}`);
       const j = await r.json();
       if (j.status !== "accepted" || !j.prediction) {
@@ -216,7 +216,7 @@ export default function Scan() {
   if (dataError || !data) {
     return (
       <div className="page">
-        <div className="page-head"><div><h1>Scan a reacted strip</h1><p>The scanner needs the calibration models to quantify a strip.</p></div></div>
+        <div className="page-head"><div><h1>Scan a strip</h1><p>Loading…</p></div></div>
         {dataError ? <ErrorState error={dataError} /> : <Loading what="calibration models" />}
       </div>
     );
@@ -225,22 +225,47 @@ export default function Scan() {
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const top = quality?.messages[0];
   return (
-    <div className="page fade-in">
+    <div className="page narrow fade-in">
       <div className="page-head">
-        <div><h1>Scan a reacted strip</h1><p>GOx dipstick · 62.5–3,500 mg/dL · photograph 3 minutes after wetting</p></div>
-        <div className="row">
-          <label className="btn" style={{ cursor: "pointer" }}>Upload photo<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onUpload(e.target.files?.[0])} /></label>
-        </div>
+        <div><h1>Scan a strip</h1><p>Takes about 4 minutes. Works with the original glucose test strips.</p></div>
       </div>
+      <ol className="steps" aria-label="How to scan">
+        <li>
+          <div><b>Put a drop of the liquid on the strip, then start the timer.</b><span>The colour needs 3 minutes to develop.</span></div>
+          <div className="row">
+            <button className="btn" onClick={() => { setTimerStart(Date.now()); setNow(Date.now()); }}>{timerStart ? "Restart timer" : `Start ${fmt(REACTION_S)} timer`}</button>
+            {timerStart !== null && <span className="timer-big" role="timer" aria-live="off">{fmt(elapsed!)}</span>}
+            {timerStart !== null && <span className={`tag ${inWindow ? "tag-ok" : elapsed! > WINDOW[1] ? "tag-bad" : "tag-warn"}`}>{elapsed! < WINDOW[0] ? "Keep waiting" : inWindow ? "Take the photo now" : "Too late, use a new strip"}</span>}
+          </div>
+        </li>
+        <li>
+          <div><b>When the timer says so, take a photo of the strip.</b><span>Use good, even light and hold the phone steady. Or choose a photo you already took.</span></div>
+          <div className="row">
+            {!still && cam !== "active" && <button className="btn btn-primary" onClick={() => start()}>Open camera</button>}
+            <label className="btn" style={{ cursor: "pointer" }}>Choose a photo<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onUpload(e.target.files?.[0])} /></label>
+          </div>
+        </li>
+        <li>
+          <div><b>Check the dashed box covers the coloured square, then read the strip.</b><span>Drag on the photo to move the box.</span></div>
+          {still && (
+            <div className="row">
+              <button className="btn btn-primary" disabled={busy} onClick={() => analyseOnDevice(still, still.naturalWidth, still.naturalHeight, roi, "upload")}>Read the strip</button>
+              <button className="btn" disabled={busy || !settings.serverAnalysisConsent} title={settings.serverAnalysisConsent ? "" : "Turn on photo sending in Settings first"}
+                onClick={() => { const f = (still as HTMLImageElement & { _file?: File })._file; if (f) analyseOnServer(f, "upload"); }}>Read with colour card</button>
+              <button className="btn btn-quiet" onClick={() => { setStill(null); start(deviceId || undefined); }}>Retake</button>
+            </div>
+          )}
+        </li>
+      </ol>
       <div className="grid" style={{ gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
-        <div className="scan" data-testid="scan-view">
+        <div className="scan" data-testid="scan-view" hidden={!still && cam === "idle"}>
           {!still && <video ref={videoRef} playsInline muted aria-label="Live camera preview" />}
           {still && <img src={still.src} alt="Uploaded strip photograph" />}
           {!still && cam !== "active" && (
             <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#d9e2ec", padding: 24, textAlign: "center" }}>
               <div className="stack" style={{ alignItems: "center", maxWidth: 360 }}>
-                {cam === "idle" && <><p>Camera is off. Previews are checked on this device and never uploaded.</p><button className="btn btn-primary" onClick={() => start()}>Start camera</button></>}
-                {cam === "requesting" && <p>Waiting for camera permission…</p>}
+                {cam === "idle" && <><p>The camera is off. Photos stay on this device unless you choose otherwise in Settings.</p><button className="btn btn-primary" onClick={() => start()}>Open camera</button></>}
+                {cam === "requesting" && <p>Please allow camera access in the pop-up.</p>}
                 {(cam === "denied" || cam === "unavailable" || cam === "error") && <><p role="alert">{camError}</p><button className="btn" onClick={() => start()}>Try again</button></>}
               </div>
             </div>
@@ -265,70 +290,44 @@ export default function Scan() {
             {timerStart !== null && (
               <span className={`hud-chip ${inWindow ? "ok" : elapsed! > WINDOW[1] ? "block" : "warn"}`}>
                 <span className="timer-ring">{fmt(elapsed!)}</span>
-                {elapsed! < WINDOW[0] ? "Reaction incomplete" : inWindow ? "In capture window" : "Reaction window passed"}
+                {elapsed! < WINDOW[0] ? "Keep waiting" : inWindow ? "Take the photo now" : "Too late"}
               </span>
             )}
           </div>
           {!still && cam === "active" && (
             <div className="scan-bottom">
-              <button className="shutter" aria-label="Capture photograph" disabled={busy || !quality?.acceptable} onClick={capture} />
+              <button className="shutter" aria-label="Take photo" disabled={busy || !quality?.acceptable} onClick={capture} />
             </div>
           )}
         </div>
         {msg && <div className="notice notice-bad" role="alert">{msg}</div>}
         {serverFailed && !still && cam === "active" && (
           <button className="btn btn-sm" onClick={() => { const v = videoRef.current; setServerFailed(false); if (v?.videoWidth) analyseOnDevice(v, v.videoWidth, v.videoHeight, GUIDE, "camera"); }}>
-            Analyse this frame on device (uncalibrated)
+            Read this photo on this device instead
           </button>
         )}
-        <div className="grid g3">
-          <section className="panel panel-pad stack">
-            <h3>Reaction timer</h3>
-            <p className="small muted">Start when the sample drop touches the pad. The original protocol photographs at 3:00; this profile accepts {WINDOW[0]}–{WINDOW[1]} s (assumed tolerance, pending a kinetics study). Live preview is optical only — it does not shorten the chemical reaction.</p>
-            <div className="row">
-              <button className="btn btn-sm" onClick={() => { setTimerStart(Date.now()); setNow(Date.now()); }}>{timerStart ? "Restart" : `Start ${fmt(REACTION_S)} timer`}</button>
-              {timerStart && <button className="btn btn-sm btn-quiet" onClick={() => setTimerStart(null)}>Clear</button>}
-            </div>
-          </section>
-          <section className="panel panel-pad stack">
-            <h3>Capture</h3>
-            {still ? (
-              <>
-                <p className="small muted">Drag on the photo to select the pad region (default: centre guide).</p>
-                <div className="row">
-                  <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => analyseOnDevice(still, still.naturalWidth, still.naturalHeight, roi, "upload")}>Analyse on device</button>
-                  <button className="btn btn-sm" disabled={busy || !settings.serverAnalysisConsent} title={settings.serverAnalysisConsent ? "" : "Enable photo upload consent in Settings"}
-                    onClick={() => { const f = (still as HTMLImageElement & { _file?: File })._file; if (f) analyseOnServer(f, "upload"); }}>Calibrated analysis</button>
-                  <button className="btn btn-sm btn-quiet" onClick={() => { setStill(null); start(deviceId || undefined); }}>Back to camera</button>
-                </div>
-              </>
-            ) : (
-              <>
-                <label className="row small"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto-capture when stable and inside the reaction window</label>
-                {devices.length > 1 && (
-                  <label className="field">Camera
-                    <select value={deviceId} onChange={(e) => { setDeviceId(e.target.value); start(e.target.value); }}>
-                      {devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
-                    </select>
-                  </label>
-                )}
-                <p className="small muted">{settings.serverAnalysisConsent ? "Captures are sent to your local research API for card-based colour calibration." : "Captures are analysed on this device without colour calibration."}</p>
-              </>
+        <details className="details panel panel-pad">
+          <summary>Camera settings and technical details</summary>
+          <div className="stack" style={{ marginTop: 12 }}>
+            <label className="row small"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Take the photo automatically when the picture is steady and the timer is ready</label>
+            {devices.length > 1 && (
+              <label className="field">Camera
+                <select value={deviceId} onChange={(e) => { setDeviceId(e.target.value); start(e.target.value); }}>
+                  {devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
+                </select>
+              </label>
             )}
-          </section>
-          <section className="panel panel-pad stack">
-            <h3>Live optical readout</h3>
+            <p className="small muted">Accepted photo time: {WINDOW[0]}–{WINDOW[1]} s after wetting (assumed tolerance around the original 3:00 protocol). {settings.serverAnalysisConsent ? "With your consent, photos can be sent to the research server for colour-card calibration." : "Photos are read on this device without colour-card calibration."}</p>
             {quality ? (
               <dl className="kv small">
                 <dt>Sharpness</dt><dd>{quality.sharpness.toFixed(0)}</dd>
                 <dt>Brightness</dt><dd>{quality.brightness.toFixed(0)} / 255</dd>
                 <dt>Glare</dt><dd>{(quality.glareFrac * 100).toFixed(1)} %</dd>
-                <dt>Pad</dt><dd>{pad ? <span className="row"><span className="swatch" style={{ background: `rgb(${pad.rgb.join(",")})` }} />L* {pad.lab[0].toFixed(1)} a* {pad.lab[1].toFixed(1)} b* {pad.lab[2].toFixed(1)}</span> : "not detected"}</dd>
+                <dt>Pad colour</dt><dd>{pad ? <span className="row"><span className="swatch" style={{ background: `rgb(${pad.rgb.join(",")})` }} />L* {pad.lab[0].toFixed(1)} a* {pad.lab[1].toFixed(1)} b* {pad.lab[2].toFixed(1)}</span> : "not found"}</dd>
               </dl>
-            ) : <p className="small muted">Start the camera to see live capture-quality metrics.</p>}
-            <div className="row"><Tag kind="info">Calibration card: {settings.serverAnalysisConsent ? "detected by server" : "not used on device"}</Tag></div>
-          </section>
-        </div>
+            ) : <p className="small muted">Open the camera to see live picture-quality checks.</p>}
+          </div>
+        </details>
       </div>
     </div>
   );

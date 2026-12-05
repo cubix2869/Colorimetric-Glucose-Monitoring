@@ -110,3 +110,15 @@ describe("WebSocketAdapter", () => {
     expect(new TelemetryBuffer().push(got[0])).toBe("ok");
   });
 });
+
+import { apiBaseOf, DEFAULT_SETTINGS, validApiBase } from "./store";
+
+describe("research server address", () => {
+  it("accepts https and localhost only", () => {
+    expect(validApiBase("https://bst-research-api.onrender.com")).toBe(true);
+    expect(validApiBase("http://localhost:8000")).toBe(true);
+    expect(validApiBase("http://example.com")).toBe(false);
+    expect(validApiBase("javascript:alert(1)")).toBe(false);
+    expect(apiBaseOf({ ...DEFAULT_SETTINGS, apiBase: "http://example.com" })).toBe("");
+  });
+});

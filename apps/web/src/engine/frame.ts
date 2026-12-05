@@ -131,16 +131,16 @@ export function frameQuality(data: Uint8ClampedArray, w: number, h: number, pad:
     glareFrac = t ? g / t : 0;
   }
   const messages: FrameQuality["messages"] = [];
-  if (brightness < 45 || darkFrac > 0.3) messages.push({ code: "dark", text: "Insufficient lighting", level: "block" });
-  if (clippedFrac > 0.08) messages.push({ code: "bright", text: "Too bright — reduce light or exposure", level: "block" });
-  if (sharpness < 12) messages.push({ code: "blur", text: "Image out of focus — hold the camera steady", level: "block" });
-  if (!pad) messages.push({ code: "nostrip", text: "Strip not detected — align the pad in the frame", level: "block" });
+  if (brightness < 45 || darkFrac > 0.3) messages.push({ code: "dark", text: "Too dark. Turn on more light", level: "block" });
+  if (clippedFrac > 0.08) messages.push({ code: "bright", text: "Too bright. Move away from direct light", level: "block" });
+  if (sharpness < 12) messages.push({ code: "blur", text: "Blurry. Hold the phone still", level: "block" });
+  if (!pad) messages.push({ code: "nostrip", text: "Can't see the strip. Put it inside the frame", level: "block" });
   const padFracOfGuide = pad ? (pad.bbox[2] * pad.bbox[3]) / n : 0;
   if (pad && padFracOfGuide < 0.015) messages.push({ code: "far", text: "Move closer", level: "warn" });
-  if (glareFrac > 0.03) messages.push({ code: "glare", text: "Excessive glare detected", level: "block" });
-  if (pad && pad.uniformity > 6) messages.push({ code: "uneven", text: "Pad colour uneven — check for shadows", level: "warn" });
+  if (glareFrac > 0.03) messages.push({ code: "glare", text: "Shiny reflection. Tilt the strip slightly", level: "block" });
+  if (pad && pad.uniformity > 6) messages.push({ code: "uneven", text: "Uneven colour. Check for shadows", level: "warn" });
   const acceptable = !messages.some((m) => m.level === "block");
-  if (acceptable) messages.push({ code: "ok", text: "Capture conditions acceptable", level: "ok" });
+  if (acceptable) messages.push({ code: "ok", text: "Looks good. Take the photo", level: "ok" });
   return { brightness, clippedFrac, darkFrac, sharpness, padFound: !!pad, padFracOfGuide, glareFrac, uniformity: pad?.uniformity ?? NaN, messages, acceptable };
 }
 

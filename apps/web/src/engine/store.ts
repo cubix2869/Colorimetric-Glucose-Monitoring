@@ -23,6 +23,20 @@ export interface Settings {
   intervalLevel: number;
   serverAnalysisConsent: boolean;
   apiBase: string;
+  textSize: "normal" | "large";
+}
+
+const ENV_API = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "";
+/** The API to call: the user's override if set, else the deployment's VITE_API_BASE, else same origin. */
+export function apiBaseOf(s: Settings): string {
+  return validApiBase(s.apiBase) ? s.apiBase.replace(/\/$/, "") : ENV_API;
+}
+/** Only https servers, or a server on this computer, may receive photos. */
+export function validApiBase(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" || (u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname));
+  } catch { return false; }
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,7 +45,8 @@ export const DEFAULT_SETTINGS: Settings = {
   modelId: "gox-v1-gp-trend",
   intervalLevel: 0.9,
   serverAnalysisConsent: false,
-  apiBase: (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "",
+  apiBase: "",
+  textSize: "normal",
 };
 
 const K_HIST = "bst.history.v1";

@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 test("home shows the safety boundary", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText(/not blood glucose|Not a medical device/i).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(/not (measure )?blood (glucose|sugar)|Not a medical device/i).filter({ visible: true }).first()).toBeVisible();
   await page.screenshot({ path: shot("home"), fullPage: true, animations: "disabled" });
 });
 
@@ -39,9 +39,9 @@ test.describe("research lab", () => {
     await page.goto("/#/lab/colour");
     const labInput = page.getByLabel("L*, a*, b*");
     await labInput.fill("57.29, -19.99, 28.82");
-    await expect(page.getByText("Within calibrated range").first()).toBeVisible();
+    await expect(page.getByText("Reliable reading").first()).toBeVisible();
     await labInput.fill("70, 40, 20");
-    await expect(page.getByText("Cannot be quantified").first()).toBeVisible();
+    await expect(page.getByText("Can't read this colour").first()).toBeVisible();
   });
 
   test("charts expose a data table", async ({ page }) => {
@@ -83,17 +83,17 @@ test.describe("scan flow (synthetic photo)", () => {
   test("upload, analyse on device, see an uncalibrated result that is not blood glucose", async ({ page }) => {
     await page.goto("/#/scan");
     await page.locator('input[type="file"]').setInputFiles(fixture("synthetic_strip.jpg"));
-    await page.getByRole("button", { name: "Analyse on device" }).click();
+    await page.getByRole("button", { name: "Read the strip" }).click();
     await expect(page).toHaveURL(/#\/results/);
-    await expect(page.getByText(/Uncalibrated estimate|Low confidence|Within calibrated range/).first()).toBeVisible();
-    await expect(page.getByText(/not (a )?blood glucose/i).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/Rough reading|Reliable reading/).first()).toBeVisible();
+    await expect(page.getByText(/not (a |your )?blood (glucose|sugar)/i).filter({ visible: true }).first()).toBeVisible();
     await page.screenshot({ path: shot("results"), fullPage: true, animations: "disabled" });
   });
 
   test("an off-path colour is not quantified", async ({ page }) => {
     await page.goto("/#/scan");
     await page.locator('input[type="file"]').setInputFiles(fixture("synthetic_offpath.jpg"));
-    await page.getByRole("button", { name: "Analyse on device" }).click();
-    await expect(page.getByText(/Cannot be quantified|No reacted pad|Rejected/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Read the strip" }).click();
+    await expect(page.getByText(/Can't read this colour|No reacted pad|Rejected/).first()).toBeVisible();
   });
 });
