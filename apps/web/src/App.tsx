@@ -115,14 +115,14 @@ export default function App() {
         <nav className="rail" aria-label="Primary">
           <div className="brand">
             <span className="brand-mark" aria-hidden />
-            <div><div className="brand-name">Blood, Sweat &amp; Tears</div><div className="brand-sub">Glucose research platform 2.0</div></div>
+            <div><div className="brand-name">Blood, Sweat &amp; Tears</div><div className="brand-sub">Glucose research platform</div></div>
           </div>
           {NAV.map((n) => (
             <button key={n.id} className="nav-item" aria-current={navActive === n.id ? "page" : undefined} onClick={() => ctx.go(n.id)}>
               <n.icon />{n.label}
             </button>
           ))}
-          <div className="rail-foot">Research prototype. Not a medical device. Measures test-solution glucose, not blood glucose.</div>
+          <div className="rail-foot">Research prototype, not a medical device. Measures test-solution glucose, not blood glucose.</div>
         </nav>
         <main>
           <Suspense fallback={<div className="page"><Loading what="screen" /></div>}>{screen}</Suspense>

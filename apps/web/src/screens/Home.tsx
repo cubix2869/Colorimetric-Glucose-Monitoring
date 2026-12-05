@@ -14,11 +14,11 @@ export default function Home() {
       <div className="page-head">
         <div>
           <h1>Overview</h1>
-          <p>Colorimetric glucose research instrument — test-solution concentration, research models and simulated wearables.</p>
+          <p>Measure the glucose in a test solution from a photo of a reacted strip.</p>
         </div>
         <button className="btn btn-primary" onClick={() => go("scan")}>New scan</button>
       </div>
-      <div className="notice notice-warn" role="note"><strong>Research prototype.</strong><span>Not a medical device. Measures glucose in test solutions, not blood glucose. No diagnosis or treatment guidance.</span></div>
+      <div className="notice notice-warn" role="note"><strong>Research prototype.</strong><span>Not a medical device. Reads test-solution glucose, not blood glucose.</span></div>
       {dataError ? <ErrorState error={dataError} /> : null}
       <div className="grid g3">
         <section className="panel panel-pad stack" aria-labelledby="h-model">
@@ -31,8 +31,8 @@ export default function Home() {
                 <Metric label="90% interval coverage" value={(100 * v.interval_coverage["0.9"]).toFixed(0)} unit="%" />
               </div>
               <p className="small muted">
-                Grouped cross-validation on {String((model.card.training_data as { n: number }).n)} strips,
-                {" "}{model.card.validated_range_mgdl[0]}–{model.card.validated_range_mgdl[1]} mg/dL aqueous dextrose. One strip lot, one camera.
+                Tested on concentrations it never saw · {String((model.card.training_data as { n: number }).n)} strips ·
+                {" "}{model.card.validated_range_mgdl[0]}–{model.card.validated_range_mgdl[1]} mg/dL
               </p>
             </>
           ) : <p className="muted small">Model not loaded.</p>}
@@ -48,23 +48,23 @@ export default function Home() {
               </span>
             </div>
           ))}
-          <p className="small muted">No physical wearable hardware is connected. NFC and BLE adapters are specified but not implemented.</p>
+          <p className="small muted">Simulators only. No real hardware yet.</p>
           <button className="btn btn-sm" onClick={() => go("devices")}>Open devices</button>
         </section>
         <section className="panel panel-pad stack" aria-labelledby="h-scope">
-          <h3 id="h-scope">Scope of this prototype</h3>
+          <h3 id="h-scope">Scope</h3>
           <ul className="small" style={{ margin: 0, paddingLeft: 18, color: "var(--ink-2)" }}>
-            <li>Measures glucose in a prepared test solution on the original GOx strip type.</li>
-            <li>Validated 62.5–3,500 mg/dL. Tear and sweat glucose (~1–10 mg/dL) are below this range.</li>
-            <li>Blood-glucose conversion is available only as research analysis and simulation.</li>
-            <li>No diagnosis, alerts, or treatment guidance.</li>
+            <li>Original GOx strips, 62.5–3,500 mg/dL.</li>
+            <li>Tear and sweat glucose (~1–10 mg/dL) is below this range.</li>
+            <li>Blood conversion is research-only.</li>
+            <li>No diagnosis or treatment guidance.</li>
           </ul>
         </section>
       </div>
       <section className="panel" style={{ marginTop: 16 }} aria-labelledby="h-recent">
-        <div className="panel-head"><h2 id="h-recent">Recent experimental scans</h2><button className="btn btn-sm btn-quiet" onClick={() => go("history")}>All history</button></div>
+        <div className="panel-head"><h2 id="h-recent">Recent scans</h2><button className="btn btn-sm btn-quiet" onClick={() => go("history")}>All history</button></div>
         {recent.length === 0 ? (
-          <div className="empty">No scans yet. Photograph a reacted strip or try the colour laboratory in the Research Lab.</div>
+          <div className="empty">No scans yet.</div>
         ) : recent.map((m) => (
           <div key={m.id} className="list-row">
             <Swatch rgb={m.rgb} />

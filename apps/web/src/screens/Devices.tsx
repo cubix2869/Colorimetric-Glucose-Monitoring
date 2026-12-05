@@ -38,7 +38,7 @@ export default function Devices() {
   return (
     <div className="page fade-in">
       <div className="page-head">
-        <div><h1>Devices</h1><p>Wearable sensor adapters. Only simulated devices exist today; no hardware connection is claimed.</p></div>
+        <div><h1>Devices</h1><p>Simulated wearable sensors. No real hardware is connected.</p></div>
       </div>
       <div className="grid devices-grid">
         <section className="panel" aria-label="Device list">

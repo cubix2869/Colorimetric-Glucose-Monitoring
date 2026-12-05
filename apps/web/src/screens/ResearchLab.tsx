@@ -16,7 +16,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-const PALETTE = ["#2a7fff", "#e0642b", "#14a37f", "#9b5de5", "#d1495b", "#6c757d"];
+const PALETTE = ["#3b6ea8", "#c0622f", "#3d8a5c", "#7a5ca8", "#b8453d", "#7a7f87"];
 const f1 = (v: number | undefined | null) => (v === undefined || v === null || !Number.isFinite(v) ? "—" : v.toFixed(1));
 const f3 = (v: number | undefined | null) => (v === undefined || v === null || !Number.isFinite(v) ? "—" : v.toFixed(3));
 const rgbCss = (rgb: Vec3) => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
@@ -29,7 +29,7 @@ export default function ResearchLab() {
       <div className="page-head">
         <div>
           <h1>Research Lab</h1>
-          <p>Every number here is computed from the original 132-strip dataset, an openly licensed external dataset, a labelled simulation, or a cited publication. Category tags tell you which.</p>
+          <p>Every figure is tagged by its source: original data, external data, simulation or literature.</p>
         </div>
       </div>
       <div className="seg" role="tablist" aria-label="Research sections" style={{ flexWrap: "wrap", marginBottom: 16 }}>
@@ -178,9 +178,9 @@ function Cielab({ d }: { d: ResearchData }) {
     return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([, labs]) => [0, 1, 2].map((k) => labs.reduce((s, l) => s + l[k], 0) / labs.length) as Vec3);
   }, [d]);
   const lSeries: Series[] = [
-    { name: "L*", color: "#6c757d", kind: "scatter", points: d.dataset.rows.map((r) => [r.conc, r.lab[0]]) },
-    { name: "a*", color: "#d1495b", kind: "scatter", points: d.dataset.rows.map((r) => [r.conc, r.lab[1]]) },
-    { name: "b*", color: "#e0a100", kind: "scatter", points: d.dataset.rows.map((r) => [r.conc, r.lab[2]]) },
+    { name: "L*", color: "#7a7f87", kind: "scatter", points: d.dataset.rows.map((r) => [r.conc, r.lab[0]]) },
+    { name: "a*", color: "#b8453d", kind: "scatter", points: d.dataset.rows.map((r) => [r.conc, r.lab[1]]) },
+    { name: "b*", color: "#b8902a", kind: "scatter", points: d.dataset.rows.map((r) => [r.conc, r.lab[2]]) },
   ];
   return (
     <div className="stack">
@@ -415,8 +415,8 @@ function External({ d }: { d: ResearchData }) {
     </section>
   );
   const lv = e.levels;
-  const de: Series = { name: "ΔE00 from blank (mean of 3 pads)", color: "#d1495b", points: lv.map((l) => [l.glucose_mgdl, l.de_blank]), band: lv.map((l) => [l.glucose_mgdl, l.de_blank - (l.de_blank_sd || 0), l.de_blank + (l.de_blank_sd || 0)]) };
-  const spread: Series = { name: "Within-pad pixel spread (ΔE00)", color: "#6c757d", dash: "6 4", points: lv.map((l) => [l.glucose_mgdl, l.pixel_spread_de]) };
+  const de: Series = { name: "ΔE00 from blank (mean of 3 pads)", color: "#b8453d", points: lv.map((l) => [l.glucose_mgdl, l.de_blank]), band: lv.map((l) => [l.glucose_mgdl, l.de_blank - (l.de_blank_sd || 0), l.de_blank + (l.de_blank_sd || 0)]) };
+  const spread: Series = { name: "Within-pad pixel spread (ΔE00)", color: "#7a7f87", dash: "6 4", points: lv.map((l) => [l.glucose_mgdl, l.pixel_spread_de]) };
   const features: [string, string][] = [["de_blank", "ΔE00 from blank"], ["L", "L*"], ["G", "Green channel"], ["a", "a*"]];
   const zs = e.zero_shot_gox_model;
   const lod = e.lod.find((x) => x.feature === "de_blank");
@@ -471,9 +471,9 @@ function Biofluid({ d }: { d: ResearchData }) {
   const chao = b.chao_ratios as { t_h: number; tear: number; blood: number; blood_over_tear: number }[];
   const sim = b.strategy_simulation;
   const series: Series[] = [
-    { name: "Aihara 2021 population model (95% band)", color: "#2a7fff", points: curve.map((c) => [c.tear_mgdl, c.estimate_mgdl]), band: curve.map((c) => [c.tear_mgdl, c.interval_mgdl[0], c.interval_mgdl[1]]) },
-    { name: "Historical 2026 equation (BG ≈ 26.67·TG + 43.33)", color: "#e0642b", dash: "6 4", points: curve.map((c) => [c.tear_mgdl, 26.67 * c.tear_mgdl + 43.33]) },
-    { name: "Chao 2022 OGTT means", color: "#14a37f", kind: "scatter", radius: 5, points: chao.map((c) => [c.tear, c.blood]) },
+    { name: "Aihara 2021 population model (95% band)", color: "#3b6ea8", points: curve.map((c) => [c.tear_mgdl, c.estimate_mgdl]), band: curve.map((c) => [c.tear_mgdl, c.interval_mgdl[0], c.interval_mgdl[1]]) },
+    { name: "Historical 2026 equation (BG ≈ 26.67·TG + 43.33)", color: "#c0622f", dash: "6 4", points: curve.map((c) => [c.tear_mgdl, 26.67 * c.tear_mgdl + 43.33]) },
+    { name: "Chao 2022 OGTT means", color: "#3d8a5c", kind: "scatter", radius: 5, points: chao.map((c) => [c.tear, c.blood]) },
   ];
   const strategies: [string, string][] = [["population_ratio", "Population ratio"], ["historical_tear_eq", "Historical tear equation"], ["individual_2pt", "Individual 2-point calibration"], ["individual_2pt_lag", "Individual 2-point + lag model"]];
   return (

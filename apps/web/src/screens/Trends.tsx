@@ -52,7 +52,7 @@ export default function Trends() {
   return (
     <div className="page fade-in">
       <div className="page-head">
-        <div><h1>Trends</h1><p>Experimental strip measurements and simulated wearable telemetry, kept on separate axes and visibly labelled.</p></div>
+        <div><h1>Trends</h1><p>Strip measurements and simulated telemetry, kept on separate charts.</p></div>
         <div className="seg" role="group" aria-label="Timescale">
           {(Object.keys(SCALES) as (keyof typeof SCALES)[]).map((s) => <button key={s} aria-pressed={scale === s} onClick={() => setScale(s)}>{s}</button>)}
         </div>

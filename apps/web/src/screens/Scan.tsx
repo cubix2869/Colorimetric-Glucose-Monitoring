@@ -227,7 +227,7 @@ export default function Scan() {
   return (
     <div className="page fade-in">
       <div className="page-head">
-        <div><h1>Scan a reacted strip</h1><p>Original GOx dipstick profile · validated 62.5–3,500 mg/dL · photograph at 3:00 after wetting</p></div>
+        <div><h1>Scan a reacted strip</h1><p>GOx dipstick · 62.5–3,500 mg/dL · photograph 3 minutes after wetting</p></div>
         <div className="row">
           <label className="btn" style={{ cursor: "pointer" }}>Upload photo<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onUpload(e.target.files?.[0])} /></label>
         </div>
@@ -239,7 +239,7 @@ export default function Scan() {
           {!still && cam !== "active" && (
             <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#d9e2ec", padding: 24, textAlign: "center" }}>
               <div className="stack" style={{ alignItems: "center", maxWidth: 360 }}>
-                {cam === "idle" && <><p>Camera is off. The live preview analyses capture quality on this device; nothing is uploaded.</p><button className="btn btn-primary" onClick={() => start()}>Start camera</button></>}
+                {cam === "idle" && <><p>Camera is off. Previews are checked on this device and never uploaded.</p><button className="btn btn-primary" onClick={() => start()}>Start camera</button></>}
                 {cam === "requesting" && <p>Waiting for camera permission…</p>}
                 {(cam === "denied" || cam === "unavailable" || cam === "error") && <><p role="alert">{camError}</p><button className="btn" onClick={() => start()}>Try again</button></>}
               </div>

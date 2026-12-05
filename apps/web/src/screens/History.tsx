@@ -8,7 +8,7 @@ export default function History() {
   return (
     <div className="page fade-in">
       <div className="page-head">
-        <div><h1>History</h1><p>Experimental measurements stored only on this device. Photos are never stored.</p></div>
+        <div><h1>History</h1><p>Saved on this device only. Photos are never stored.</p></div>
         <div className="row">
           <button className="btn btn-sm" disabled={!history.length} onClick={() => download("bst-history.csv", store.exportCsv(), "text/csv")}>Export CSV</button>
           <button className="btn btn-sm" disabled={!history.length} onClick={() => download("bst-history.json", store.exportJson())}>Export JSON</button>
