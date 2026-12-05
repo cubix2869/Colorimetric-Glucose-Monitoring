@@ -22,40 +22,62 @@ export interface DeviceAdapter {
   onState(cb: (s: ConnectionState, detail?: string) => void): () => void;
 }
 
-/** Validates, de-duplicates and buffers packets from any adapter; tracks gaps and staleness. */
+/** Validates, de-duplicates and buffers packets from any adapter; tracks gaps, restarts and staleness.
+ *  Mirrors backend/telemetry/simulator.py PacketValidator. Memory is bounded. */
 export class TelemetryBuffer {
+  static readonly RESET_BACKSTEP = 1000; // seq this far below the last => device restarted
+  static readonly WINDOW = 5000; // remembered sequence numbers per device
   packets: Packet[] = [];
-  private seen = new Set<string>();
+  private seen = new Map<string, Set<number>>();
   duplicates = 0;
   invalid = 0;
   gaps = 0;
+  resets = 0;
   lastSeq = new Map<string, number>();
   lastReceivedAt = 0; // wall clock ms
   clockOffsetS = 0; // device time - receiver time (estimated on first packet)
   constructor(private capacity = 5000) {}
 
   validate(p: Partial<Packet>): string | null {
+    if (!p || typeof p !== "object") return "fields";
     if (p.schema !== "bst-telemetry-1.0") return "schema";
-    if (typeof p.seq !== "number" || typeof p.timestampS !== "number") return "fields";
+    if (typeof p.deviceId !== "string" || !p.deviceId) return "fields";
+    if (!Number.isInteger(p.seq) || p.seq! < 0 || !Number.isFinite(p.timestampS!)) return "fields";
     if (!Number.isFinite(p.sampleGlucoseMmol!) || p.sampleGlucoseMmol! < 0) return "value";
     if (p.unit !== "mmol/L") return "unit";
     return null;
   }
 
-  push(p: Packet, nowMs = Date.now()): "ok" | "duplicate" | "invalid" {
+  push(p: Packet, nowMs = Date.now()): "ok" | "duplicate" | "invalid" | "restart" {
     if (this.validate(p)) { this.invalid++; return "invalid"; }
-    const key = `${p.deviceId}:${p.seq}`;
-    if (this.seen.has(key)) { this.duplicates++; return "duplicate"; }
-    this.seen.add(key);
-    const last = this.lastSeq.get(p.deviceId);
+    let last = this.lastSeq.get(p.deviceId);
+    let result: "ok" | "restart" = "ok";
+    if (last !== undefined && p.seq + TelemetryBuffer.RESET_BACKSTEP < last) {
+      // Device restarted: its sequence counter began again. Keep the history, forget old seq numbers.
+      this.seen.set(p.deviceId, new Set());
+      this.resets++;
+      last = undefined;
+      result = "restart";
+    }
+    let seen = this.seen.get(p.deviceId);
+    if (!seen) { seen = new Set(); this.seen.set(p.deviceId, seen); }
+    if (seen.has(p.seq)) { this.duplicates++; return "duplicate"; }
+    seen.add(p.seq);
     if (last !== undefined && p.seq > last + 1) this.gaps += p.seq - last - 1;
-    this.lastSeq.set(p.deviceId, Math.max(last ?? 0, p.seq));
+    const newLast = last === undefined ? p.seq : Math.max(last, p.seq);
+    this.lastSeq.set(p.deviceId, newLast);
+    if (seen.size > TelemetryBuffer.WINDOW * 1.2) {
+      const floor = newLast - TelemetryBuffer.WINDOW;
+      this.seen.set(p.deviceId, new Set([...seen].filter((x) => x > floor)));
+    }
     if (this.packets.length === 0) this.clockOffsetS = p.timestampS - nowMs / 1000;
     this.lastReceivedAt = nowMs;
-    this.packets.push(p);
-    this.packets.sort((a, b) => a.timestampS - b.timestampS);
+    // Insert in time order (packets almost always arrive in order, so scan from the end).
+    let i = this.packets.length;
+    while (i > 0 && this.packets[i - 1].timestampS > p.timestampS) i--;
+    this.packets.splice(i, 0, p);
     if (this.packets.length > this.capacity) this.packets.splice(0, this.packets.length - this.capacity);
-    return "ok";
+    return result;
   }
 
   isStale(nowMs = Date.now(), maxAgeMs = 10_000): boolean {
@@ -64,7 +86,7 @@ export class TelemetryBuffer {
 
   clear() {
     this.packets = []; this.seen.clear(); this.lastSeq.clear();
-    this.duplicates = this.invalid = this.gaps = 0; this.lastReceivedAt = 0;
+    this.duplicates = this.invalid = this.gaps = this.resets = 0; this.lastReceivedAt = 0;
   }
 }
 
@@ -130,14 +152,19 @@ export class WebSocketAdapter implements DeviceAdapter {
   private states = new Emitter<[ConnectionState, string?]>();
   private attempts = 0;
   private closedByUser = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  static maxAttempts = 6;
   constructor(private url: string, deviceId = "lens-sim-001") {
     this.info = { id: deviceId, name: "Server-side simulated lens", sensorType: "contact_lens_tear_glucose", transport: "websocket-simulator", simulated: true };
   }
   async connect() {
     this.closedByUser = false;
+    this.attempts = 0;
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
     this.open();
   }
   private open() {
+    if (this.closedByUser) return; // a pending retry must not reconnect after the user disconnected
     this.states.emit(this.attempts ? "reconnecting" : "connecting");
     const ws = new WebSocket(this.url);
     this.ws = ws;
@@ -159,13 +186,17 @@ export class WebSocketAdapter implements DeviceAdapter {
     ws.onclose = () => {
       if (this.closedByUser) return this.states.emit("disconnected");
       this.attempts++;
-      if (this.attempts > 6) return this.states.emit("disconnected", "Server simulator unreachable");
+      if (this.attempts > WebSocketAdapter.maxAttempts) return this.states.emit("disconnected", "Server simulator unreachable");
       const delay = Math.min(10_000, 500 * 2 ** this.attempts);
       this.states.emit("reconnecting", `retry in ${(delay / 1000).toFixed(1)} s`);
-      setTimeout(() => this.open(), delay);
+      this.retryTimer = setTimeout(() => { this.retryTimer = null; this.open(); }, delay);
     };
   }
-  disconnect() { this.closedByUser = true; this.ws?.close(); }
+  disconnect() {
+    this.closedByUser = true;
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; this.states.emit("disconnected"); }
+    this.ws?.close();
+  }
   onPacket(cb: (p: Packet) => void) { return this.packets.on(cb); }
   onState(cb: (s: ConnectionState, d?: string) => void) { return this.states.on(cb); }
 }

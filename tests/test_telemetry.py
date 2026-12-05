@@ -61,3 +61,41 @@ def test_invalid_config():
         LensSimulator(SimConfig(sample_interval_s=0))
     with pytest.raises(ValueError):
         LensSimulator(SimConfig(sensor_type="smartwatch"))
+
+
+def _pkts(seed=5, n=3000):
+    sim = LensSimulator(SimConfig(seed=seed, dropout_prob=0.0))
+    out = []
+    while len(out) < n:
+        p = sim.step()
+        if p is not None:
+            out.append(p.to_json())
+    return out
+
+
+def test_device_restart_is_not_a_duplicate_flood():
+    v = PacketValidator()
+    first = _pkts(seed=1, n=1500)
+    for d in first:
+        assert v.check(d)[0]
+    restarted = _pkts(seed=2, n=50)  # new boot: seq starts again from 1
+    results = [v.check(d) for d in restarted]
+    assert all(ok for ok, _ in results)
+    assert results[0][1] == "ok(device_restart)" and v.resets[first[0]["device_id"]] == 1
+
+
+def test_validator_memory_is_bounded():
+    v = PacketValidator()
+    for d in _pkts(n=7000):
+        v.check(d)
+    dev = next(iter(v.seen))
+    assert len(v.seen[dev]) <= PacketValidator.WINDOW * 1.2 + 1
+
+
+def test_malformed_packets_rejected_without_exceptions():
+    v = PacketValidator()
+    good = _pkts(n=1)[0]
+    assert v.check({}) == (False, "missing_fields")
+    assert v.check({**good, "seq": "x"})[1] == "bad_seq"
+    assert v.check({**good, "seq": -3})[1] == "bad_seq"
+    assert v.check({**good, "schema": "other"})[1] == "schema_mismatch"

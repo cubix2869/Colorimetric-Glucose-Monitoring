@@ -89,7 +89,7 @@ export default function Devices() {
               <div className="step sim" style={{ borderColor: "var(--amber)" }}>Research blood est.<b>{last ? fmtG(last.researchBloodEstimateMgdl) : "—"}</b></div>
             </div>
             <div className="row tiny muted">
-              <span>{pk.length} packets</span><span>· gaps {slot.buffer.gaps}</span><span>· duplicates rejected {slot.buffer.duplicates}</span><span>· invalid {slot.buffer.invalid}</span>
+              <span>{pk.length} packets</span><span>· gaps {slot.buffer.gaps}</span><span>· duplicates rejected {slot.buffer.duplicates}</span><span>· invalid {slot.buffer.invalid}</span>{slot.buffer.resets > 0 && <span>· device restarts {slot.buffer.resets}</span>}
               {last && <span>· temp {last.temperatureC.toFixed(1)} °C · cal {last.calibrationVersion}</span>}
             </div>
             {recent.length > 1 && (

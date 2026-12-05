@@ -165,25 +165,53 @@ class LensSimulator:
 
 
 class PacketValidator:
-    """Receiver-side validation: schema, checksum, duplicates, ordering, staleness."""
+    """Receiver-side validation: schema, checksum, duplicates, gaps, device restarts.
+
+    A sequence number far below the last one seen is treated as a device restart (sequence reset),
+    not as a flood of duplicates. Memory is bounded: only a window of recent sequence numbers is
+    remembered per device.
+    """
+
+    RESET_BACKSTEP = 1000  # seq this far below the last one => device restarted
+    WINDOW = 5000  # remembered sequence numbers per device
 
     def __init__(self, stale_after_s: float = 300):
-        self.seen: set[tuple[str, int]] = set()
+        self.seen: dict[str, set[int]] = {}
         self.last_seq: dict[str, int] = {}
+        self.resets: dict[str, int] = {}
         self.stale_after_s = stale_after_s
 
     def check(self, d: dict) -> tuple[bool, str]:
         required = {"schema", "device_id", "seq", "timestamp_s", "unit", "raw_signal_na", "simulated", "checksum"}
-        if not required <= d.keys():
+        if not isinstance(d, dict) or not required <= d.keys():
             return False, "missing_fields"
         if d["schema"] != TELEMETRY_SCHEMA_VERSION:
             return False, "schema_mismatch"
+        try:
+            seq = int(d["seq"])
+        except (TypeError, ValueError):
+            return False, "bad_seq"
+        if seq < 0:
+            return False, "bad_seq"
         if d["checksum"] != packet_checksum(d):
             return False, "checksum_mismatch"
-        key = (d["device_id"], int(d["seq"]))
-        if key in self.seen:
+        dev = str(d["device_id"])
+        last = self.last_seq.get(dev)
+        status = "ok"
+        if last is not None and seq + self.RESET_BACKSTEP < last:
+            self.seen[dev] = set()
+            self.resets[dev] = self.resets.get(dev, 0) + 1
+            last = None
+            status = "ok(device_restart)"
+        seen = self.seen.setdefault(dev, set())
+        if seq in seen:
             return False, "duplicate"
-        self.seen.add(key)
-        gap = int(d["seq"]) - self.last_seq.get(d["device_id"], int(d["seq"]) - 1) - 1
-        self.last_seq[d["device_id"]] = max(self.last_seq.get(d["device_id"], 0), int(d["seq"]))
-        return True, f"ok(gap={gap})" if gap > 0 else "ok"
+        seen.add(seq)
+        gap = seq - last - 1 if last is not None else 0
+        self.last_seq[dev] = seq if last is None else max(last, seq)
+        if len(seen) > self.WINDOW * 1.2:  # prune old sequence numbers
+            floor = self.last_seq[dev] - self.WINDOW
+            self.seen[dev] = {x for x in seen if x > floor}
+        if status == "ok" and gap > 0:
+            status = f"ok(gap={gap})"
+        return True, status

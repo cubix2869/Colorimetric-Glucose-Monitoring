@@ -27,4 +27,5 @@
 | `model_id` reached the model loader unchecked (path traversal to a pickle) | Registry allow-list + id pattern; 404 for unknown ids; tests |
 | Unbounded history `quality` payload; no telemetry rate floor | Size limits; ≥ 50 ms between packets |
 | Text contrast below WCAG AA (muted text, amber/teal tags), tabs with invalid `aria-pressed`, scrollable tables not keyboard-focusable | Palette darkened/lightened per theme, ARIA fixed, `tabIndex=0`; axe-core e2e checks in light and dark themes |
+| Telemetry: device restart (sequence reset) was rejected as a flood of duplicates; seen-set grew without bound; a pending WebSocket retry reconnected after the user pressed Disconnect | Restart detection, bounded windows, cancellable retry timer; Python + TS tests |
 | Card download needed the local API | Static `apps/web/public/bst-calibration-card.svg`, kept in sync by a test |
