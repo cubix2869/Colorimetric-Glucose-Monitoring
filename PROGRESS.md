@@ -75,6 +75,9 @@
 - **Measured card profiles:** `python -m vision.detection.card_profile readings.csv --card-id …` turns
   instrument L\*a\*b\* readings of your printed card into a profile. Set `BST_CARD_PROFILE` to use it
   and the "card unmeasured" warning goes away.
+- **Scan fallback:** if calibrated analysis is unavailable (API not running), a camera capture can be
+  analysed on the device in one tap, clearly marked uncalibrated. The full upload → result flow is
+  now covered by end-to-end tests with synthetic photos.
 - **Offline:** add the web app to a phone's home screen and it keeps working without a connection
   after the first visit. Research data is cached; photos and history never go through the cache.
 
@@ -82,7 +85,7 @@
 
 - pytest: 123 passed with the original files present (a clean checkout skips the data-dependent ones).
 - vitest: 16 passed (some skip without generated data).
-- Playwright: 37 passed (desktop and mobile, including 24 axe accessibility checks).
+- Playwright: 41 passed (desktop and mobile, including 24 axe accessibility checks).
 - ruff: clean.
 
 ## Broken / not done
