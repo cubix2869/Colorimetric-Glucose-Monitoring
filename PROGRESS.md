@@ -3,10 +3,9 @@
 **Open questions for Andrew:** none blocking. Three things are worth checking:
 1. I built a responsive, installable web app instead of a native Expo app (reasons in
    `RESEARCH_LOG.md`). Say if you want a native build.
-2. Nothing is merged into `main`. Open a PR from `feature/blood-sweat-tears-v2` when you're happy.
-3. One open dataset might be worth downloading by hand: Castelblanco et al., Zenodo 18660325 (CC BY).
-   It has glucose patch images at 3.9–62.5 mg/dL, exactly the range below your strips. Zenodo is
-   blocked from my environment (`docs/research/datasets.md`).
+2. Everything is on `main` of `cubix2869/Colorimetric-Glucose-Monitoring` (fast-forward, no force-push).
+3. The Castelblanco data is analysed (E12). To go further it needs replicate photos per level under
+   varied lighting; see `docs/research/next_experiment_protocol.md`.
 
 ## Sixth round (2026-12-05 afternoon)
 
