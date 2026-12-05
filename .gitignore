@@ -1,0 +1,30 @@
+# --- Research data protection -------------------------------------------
+# The repository is PUBLIC. Original research files and anything derived
+# from them (processed tables, trained models, generated web data) are kept
+# out of git. Regenerate locally with `make data && make train`.
+data/original/*
+!data/original/README.md
+data/processed/*
+!data/processed/README.md
+data/external/raw/
+models/*
+!models/README.md
+apps/web/public/generated/
+reports/generated/
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+# Node
+node_modules/
+dist/
+apps/web/test-results/
+apps/web/playwright-report/
+# Runtime
+*.sqlite3
+*.db
+.env
+.env.*
+!.env.example
