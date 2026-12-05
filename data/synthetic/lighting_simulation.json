@@ -1,0 +1,234 @@
+{
+  "data_category": "synthetic_simulation",
+  "assumptions": "Physically based simulation: how much do lighting and camera processing move\nstrip colours, and how much does each colour-correction method recover?\n\nDATA CATEGORY: SYNTHETIC SIMULATION. Nothing here is an experimental\nmeasurement. Results quantify the *expected size* of an effect under stated\nassumptions and must not be reported as validation of the strip assay.\n\nModel\n-----\n1. Spectral reflectances\n   * Reference patches: X-Rite ColorChecker \"BabelColor Average\" spectra\n     (shipped with colour-science).\n   * Strip colours: the 132 original strip sRGB values are upsampled to\n     plausible reflectance spectra with Mallett & Yuksel (2019). Real strip\n     spectra were not measured, so this step is an assumption: metamerism\n     between true and upsampled spectra is not captured.\n2. Illuminants: CIE D65, D50, A (tungsten), FL2 (cool white fluorescent),\n   FL11 (tri-band fluorescent), LED-B3 (phosphor LED) from CIE 15:2018 tables.\n3. Camera: Nikon D5100 spectral sensitivities measured by NPL (colour-science\n   dataset). Pipeline: raw = integral(E * R * S), exposure normalised on the\n   white patch, grey-world-free \"auto white balance\" from the white patch\n   with a random +/-3 % gain error, a fixed camera->sRGB matrix fitted under\n   D65 (the camera's built-in colour matrix), sRGB encoding, 8-bit\n   quantisation and Gaussian sensor noise.\n4. Ground truth: CIELAB of each surface under D65 (2 deg observer).\n5. Each correction method is fitted on the reference card patches visible in\n   the simulated photo and applied to the strip colours.\n",
+  "camera": "Nikon 5100 (NPL) spectral sensitivities",
+  "reference_card": "ColorChecker BabelColor Average (24 patches)",
+  "spectral_upsampling": "Mallett & Yuksel 2019",
+  "upsampling_check_dE00_mean": 0.08925295900946344,
+  "upsampling_check_dE00_max": 0.14709706518737686,
+  "n_noise_draws": 5,
+  "results": {
+    "D65": {
+      "none": {
+        "strip_dE00_mean": 4.873219669887847,
+        "strip_dE00_p95": 7.1878847345044665,
+        "patch_loo_dE00_mean": null
+      },
+      "white_balance": {
+        "strip_dE00_mean": 0.8016508825178057,
+        "strip_dE00_p95": 1.4283757551570135,
+        "patch_loo_dE00_mean": null
+      },
+      "neutral_ramp": {
+        "strip_dE00_mean": 0.8028327402841378,
+        "strip_dE00_p95": 1.4181512468884627,
+        "patch_loo_dE00_mean": 1.5004151461705215
+      },
+      "ccm_linear": {
+        "strip_dE00_mean": 0.7120980948023901,
+        "strip_dE00_p95": 1.3006299680882671,
+        "patch_loo_dE00_mean": 1.301337442069698
+      },
+      "ccm_affine": {
+        "strip_dE00_mean": 0.6998730558177434,
+        "strip_dE00_p95": 1.2639844701216605,
+        "patch_loo_dE00_mean": 1.419300074988142
+      },
+      "polynomial": {
+        "strip_dE00_mean": 0.8891385900990237,
+        "strip_dE00_p95": 1.5911646358544964,
+        "patch_loo_dE00_mean": 1.7948362870876788
+      },
+      "root_polynomial": {
+        "strip_dE00_mean": 0.8826102767213597,
+        "strip_dE00_p95": 1.5371249657140522,
+        "patch_loo_dE00_mean": 1.1433301784070538
+      }
+    },
+    "D50": {
+      "none": {
+        "strip_dE00_mean": 3.194584736493659,
+        "strip_dE00_p95": 6.033818106033345,
+        "patch_loo_dE00_mean": null
+      },
+      "white_balance": {
+        "strip_dE00_mean": 0.9250957285253255,
+        "strip_dE00_p95": 1.6058581780613284,
+        "patch_loo_dE00_mean": null
+      },
+      "neutral_ramp": {
+        "strip_dE00_mean": 0.9162853699056346,
+        "strip_dE00_p95": 1.5827907513029171,
+        "patch_loo_dE00_mean": 1.8150734182644175
+      },
+      "ccm_linear": {
+        "strip_dE00_mean": 0.7189067218695115,
+        "strip_dE00_p95": 1.306683688410358,
+        "patch_loo_dE00_mean": 1.6025510813720891
+      },
+      "ccm_affine": {
+        "strip_dE00_mean": 0.740432279373974,
+        "strip_dE00_p95": 1.36750620305523,
+        "patch_loo_dE00_mean": 1.7770128439023185
+      },
+      "polynomial": {
+        "strip_dE00_mean": 0.9250172937864501,
+        "strip_dE00_p95": 1.766109424907646,
+        "patch_loo_dE00_mean": 2.1614211205519442
+      },
+      "root_polynomial": {
+        "strip_dE00_mean": 0.9557948622224106,
+        "strip_dE00_p95": 1.7967796353588237,
+        "patch_loo_dE00_mean": 1.2146370008855578
+      }
+    },
+    "A": {
+      "none": {
+        "strip_dE00_mean": 4.157887776511965,
+        "strip_dE00_p95": 6.152197840571445,
+        "patch_loo_dE00_mean": null
+      },
+      "white_balance": {
+        "strip_dE00_mean": 2.5480296119577113,
+        "strip_dE00_p95": 3.1843519595225303,
+        "patch_loo_dE00_mean": null
+      },
+      "neutral_ramp": {
+        "strip_dE00_mean": 2.500974358003838,
+        "strip_dE00_p95": 3.1567545246025284,
+        "patch_loo_dE00_mean": 4.270866279180613
+      },
+      "ccm_linear": {
+        "strip_dE00_mean": 1.0544286854411342,
+        "strip_dE00_p95": 2.2233126646796992,
+        "patch_loo_dE00_mean": 2.7281358763509522
+      },
+      "ccm_affine": {
+        "strip_dE00_mean": 0.9319505079104453,
+        "strip_dE00_p95": 1.9399848878996986,
+        "patch_loo_dE00_mean": 3.1957013114107
+      },
+      "polynomial": {
+        "strip_dE00_mean": 1.3153604982693037,
+        "strip_dE00_p95": 2.689628800158962,
+        "patch_loo_dE00_mean": 3.537862946301955
+      },
+      "root_polynomial": {
+        "strip_dE00_mean": 1.3505709737004137,
+        "strip_dE00_p95": 2.625010964612776,
+        "patch_loo_dE00_mean": 1.6905114706210784
+      }
+    },
+    "FL2": {
+      "none": {
+        "strip_dE00_mean": 2.415267510409279,
+        "strip_dE00_p95": 3.698486046269714,
+        "patch_loo_dE00_mean": null
+      },
+      "white_balance": {
+        "strip_dE00_mean": 1.5413249360391454,
+        "strip_dE00_p95": 2.453654105697256,
+        "patch_loo_dE00_mean": null
+      },
+      "neutral_ramp": {
+        "strip_dE00_mean": 1.4312055484542,
+        "strip_dE00_p95": 2.235681571191692,
+        "patch_loo_dE00_mean": 4.540996007846068
+      },
+      "ccm_linear": {
+        "strip_dE00_mean": 1.1113178592243271,
+        "strip_dE00_p95": 2.0170956735360184,
+        "patch_loo_dE00_mean": 2.3029471108535513
+      },
+      "ccm_affine": {
+        "strip_dE00_mean": 1.0528844981083039,
+        "strip_dE00_p95": 2.0574196129544386,
+        "patch_loo_dE00_mean": 2.493947175160715
+      },
+      "polynomial": {
+        "strip_dE00_mean": 1.892736459137223,
+        "strip_dE00_p95": 3.479931049569856,
+        "patch_loo_dE00_mean": 3.1865504292724514
+      },
+      "root_polynomial": {
+        "strip_dE00_mean": 1.3559716108344353,
+        "strip_dE00_p95": 2.5978099981216998,
+        "patch_loo_dE00_mean": 1.9327133684690587
+      }
+    },
+    "FL11": {
+      "none": {
+        "strip_dE00_mean": 3.8915959798261874,
+        "strip_dE00_p95": 6.366359352003287,
+        "patch_loo_dE00_mean": null
+      },
+      "white_balance": {
+        "strip_dE00_mean": 2.1812568269534625,
+        "strip_dE00_p95": 2.9771301926887888,
+        "patch_loo_dE00_mean": null
+      },
+      "neutral_ramp": {
+        "strip_dE00_mean": 2.1208219881389256,
+        "strip_dE00_p95": 2.8185554404901954,
+        "patch_loo_dE00_mean": 4.115709498622664
+      },
+      "ccm_linear": {
+        "strip_dE00_mean": 1.398455616937134,
+        "strip_dE00_p95": 2.526335160524215,
+        "patch_loo_dE00_mean": 2.4173197041805135
+      },
+      "ccm_affine": {
+        "strip_dE00_mean": 1.5125048420756007,
+        "strip_dE00_p95": 2.8216872352224307,
+        "patch_loo_dE00_mean": 2.601754924645703
+      },
+      "polynomial": {
+        "strip_dE00_mean": 1.9598181742648235,
+        "strip_dE00_p95": 3.4085599107499744,
+        "patch_loo_dE00_mean": 3.089913891315983
+      },
+      "root_polynomial": {
+        "strip_dE00_mean": 1.3964273817144466,
+        "strip_dE00_p95": 2.2924367370355947,
+        "patch_loo_dE00_mean": 1.9867746746053399
+      }
+    },
+    "LED-B3": {
+      "none": {
+        "strip_dE00_mean": 2.0858057875543783,
+        "strip_dE00_p95": 3.1479461934511836,
+        "patch_loo_dE00_mean": null
+      },
+      "white_balance": {
+        "strip_dE00_mean": 1.4086568544504927,
+        "strip_dE00_p95": 2.1938453815251577,
+        "patch_loo_dE00_mean": null
+      },
+      "neutral_ramp": {
+        "strip_dE00_mean": 1.5106790787775402,
+        "strip_dE00_p95": 2.391212243950873,
+        "patch_loo_dE00_mean": 3.246980657498722
+      },
+      "ccm_linear": {
+        "strip_dE00_mean": 0.8198382074146927,
+        "strip_dE00_p95": 1.549106277447545,
+        "patch_loo_dE00_mean": 1.5869531758924018
+      },
+      "ccm_affine": {
+        "strip_dE00_mean": 0.7878093061144995,
+        "strip_dE00_p95": 1.5178210363708855,
+        "patch_loo_dE00_mean": 1.6418108701658967
+      },
+      "polynomial": {
+        "strip_dE00_mean": 1.2163920269869615,
+        "strip_dE00_p95": 2.1577098021636307,
+        "patch_loo_dE00_mean": 2.0859323398914538
+      },
+      "root_polynomial": {
+        "strip_dE00_mean": 1.0472230281925181,
+        "strip_dE00_p95": 1.824760160544616,
+        "patch_loo_dE00_mean": 1.3521652489236267
+      }
+    }
+  }
+}
